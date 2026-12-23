@@ -1,9 +1,9 @@
-"""Arma almacen/data/manifest.json con los últimos 15 días. Solo biblioteca estándar.
+"""Arma almacen/data/manifest.json con los últimos 15 días.
 
 Los días navegables siguen a las corrientes. Si la altimetría se frena más de 2 días, siguen a la capa más al día:
 que falte una fuente no puede esconder lo nuevo de las otras."""
 import datetime as D, json, os, sys
-import almacen
+import almacen, codec
 VENTANA = 15
 PRINCIPALES = ('cur', 'sst', 'chl', 'pace', 'viirs', 'olci')
 
@@ -34,7 +34,6 @@ def armar(ahora=None):
     m = dict(v=1, generated=(ahora or D.datetime.now(D.timezone.utc)).strftime('%Y-%m-%dT%H:%M:%SZ'), region=[-71, -59, -42, -32.8], days=dias,
              layers={c: vivo(g) for c, g in sorted(i['capas'].items())}, eddies=vivo(i['remolinos']), bathy=json.load(open(os.path.join(almacen.DATA, 'fijo/bathy.json'))), notices=avisos)
     f = os.path.join(almacen.DATA, 'manifest.json')
-    with open(f+'.tmp', 'w', encoding='utf-8') as h: json.dump(m, h, ensure_ascii=False, separators=(',', ':'))
-    os.replace(f+'.tmp', f); return m
+    codec.escribir(f, json.dumps(m, ensure_ascii=False, separators=(',', ':')).encode()); return m
 if __name__ == '__main__':
     m = armar(); print(f"{len(m['days'])} días hasta {m['days'][-1]}, {len(m['notices'])} avisos, manifiesto {os.path.getsize(almacen.DATA+'/manifest.json')//1024} KB")

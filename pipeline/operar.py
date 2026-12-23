@@ -45,6 +45,19 @@ def terminar(*_):
     decir('cortado desde afuera'); os._exit(143)
 def py(exe, *a): return [exe, '-W', 'ignore', *map(str, a)]
 
+def retomar():
+    """Tras un corte de luz o un reinicio en medio de una corrida: descarta lo que quedó a medias para que se rehaga."""
+    mal = almacen.revisar()
+    if mal: decir('dañados, se rehacen:', ', '.join(mal[:12]), f'(+{len(mal)-12})' if len(mal) > 12 else '')
+    for c in os.listdir(TRABAJO):
+        p = os.path.join(TRABAJO, c)
+        if re.fullmatch(r'20\d\d-\d\d-\d\d', c) and time.time()-os.path.getmtime(p) > 6*3600: shutil.rmtree(p, ignore_errors=True)
+    from netCDF4 import Dataset
+    for f in glob.glob(ALTI+'/*.nc'):
+        try:
+            with Dataset(f) as d: [d[v][0, 200:460, 800:1200] for v in ('sla', 'ugosa', 'vgosa')]
+        except Exception as e: decir('mapa de altimetría dañado, se baja de nuevo:', os.path.basename(f), repr(e)[:120]); os.remove(f)
+
 def altimetria(dias):
     """Mapas de los últimos días. Devuelve el último día completo."""
     try:
@@ -133,9 +146,12 @@ def traer(capa, dias):
     if fallo: raise RuntimeError('descarga incompleta')
 
 def satelites(dias):
-    f = hoy()
+    """Los últimos 3 días, o desde el primero que falte en la ventana: así se completa el hueco que deja un corte largo."""
+    f = hoy(); hay = almacen.leer()['capas']; atras = 3
+    for k in range(4, dias+2):
+        if any((f-D.timedelta(days=k)).isoformat() not in hay.get(s, {}) for s in SATELITES): atras = k
     try:
-        for l in correr(py(PY, 'satelites.py', '--desde', (f-D.timedelta(days=dias)).isoformat(), '--hasta', f.isoformat()), 150)[-12:]: decir('satélites:', l)
+        for l in correr(py(PY, 'satelites.py', '--desde', (f-D.timedelta(days=atras)).isoformat(), '--hasta', f.isoformat()), 150)[-12:]: decir('satélites:', l)
     except Exception:
         # si se cortó antes de avisar, el aviso sale de acá
         i = almacen.leer()
@@ -166,13 +182,13 @@ def main():
         m = paso('manifiesto', manifiesto.armar)
         if m: decir(f"{len(m['days'])} días hasta {m['days'][-1]}; avisos: {[n['id'] for n in m['notices']] or 'ninguno'}")
         if m and not a.sin_publicar: paso('publicación', lambda: [decir('publicar:', l) for l in correr(['bash', os.path.join(AQUI, 'publicar.sh')], 45)])
+    paso('revisión', retomar)
     with ThreadPoolExecutor(3) as ex: [ex.submit(paso, c, traer, c, a.dias) for c in PRODUCTOS]; ult = paso('altimetría', altimetria, a.dias+15)
     if ult: paso('cálculo', propios, ult, a.dias, a.procesos)
     paso('poda', podar)
     # los satélites pueden tardar: lo que ya está listo sale antes
     publicar()
     if not a.sin_satelites:
-        # los días ya completos no se vuelven a bajar: 3 alcanzan salvo la primera vez
-        hay = almacen.leer()['capas'].get('viirs', {}); paso('satélites', satelites, 3 if len(hay) >= a.dias-3 else a.dias+1); publicar()
+        paso('satélites', satelites, a.dias); publicar()
     decir(f"fin en {(time.time()-t0)/60:.1f} min; {'con fallas en '+', '.join(dict.fromkeys(fallas)) if fallas else 'todo bien'}"); sys.exit(bool(fallas))
 if __name__ == '__main__': main()

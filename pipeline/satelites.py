@@ -219,8 +219,10 @@ class Acumulado:
 def mar_detalle():
     """Celdas de la grilla de detalle con más de la mitad de agua según GEBCO."""
     cache = os.path.join(TRABAJO, f'mar_{NY}x{NX}.npy')
-    if os.path.exists(cache):
+    try:
         return np.unpackbits(np.load(cache), count=NY*NX).astype(bool).reshape(NY, NX)
+    except (OSError, ValueError, EOFError):
+        pass                                            # todavía no existe o quedó dañado: se hace
     if os.path.exists(GEBCO):
         with Dataset(GEBCO) as d:
             d.set_auto_mask(False)

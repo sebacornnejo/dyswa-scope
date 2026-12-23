@@ -46,11 +46,14 @@ def decodificar(b):
         out[k['name']] = np.where(q == 0, np.nan, INV[k['tf']](k['min']+(q-1)/254*(k['max']-k['min'])))
     return m, out
 
+def escribir(f, b):
+    """Atómico y a prueba de cortes de luz: o queda entero o queda el anterior."""
+    with open(f+'.tmp', 'wb') as h: h.write(b); h.flush(); os.fsync(h.fileno())
+    os.replace(f+'.tmp', f)
+
 def guardar(raiz, carpeta, nombre, b, ext='bin'):
     """Escribe con huella en el nombre, de forma atómica. Devuelve (ruta relativa, bytes)."""
     rel = f'{carpeta}/{nombre}.{hashlib.sha256(b).hexdigest()[:10]}.{ext}'; f = os.path.join(raiz, rel)
     os.makedirs(os.path.dirname(f), exist_ok=True)
-    if not os.path.exists(f):
-        with open(f+'.tmp', 'wb') as h: h.write(b)
-        os.replace(f+'.tmp', f)
+    if not os.path.exists(f) or os.path.getsize(f) != len(b): escribir(f, b)
     return rel, len(b)

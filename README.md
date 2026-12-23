@@ -31,6 +31,10 @@ El servidor solo sale hacia afuera: no recibe conexiones ni expone nada. La web 
 3. codifica los campos (`codec.py`), borra lo que tiene más de 30 días y arma `manifest.json`;
 4. publica y comprueba desde afuera que la web muestre la versión nueva. Lo hace dos veces: antes y después de los satélites, que pueden tardar.
 
+Si el servidor se apaga, la web sigue en línea con lo último publicado y avisa que los datos tienen horas o días. Al volver, `diario.sh
+--ponerse-al-dia` (cada hora; solo actúa si hace más de 10 horas que no se publica) retoma: revisa la huella de cada archivo, rehace lo
+que un apagón haya dejado a medias y completa los días que falten, también los de satélites.
+
 Si una fuente falla, la web muestra un aviso y sigue con el último dato bueno. Todos los días `frescura.yml` la revisa desde GitHub y, si
 los datos envejecen o una fuente sigue caída, el trabajo falla y GitHub manda un correo. Para escribir un aviso propio, `avisos.json`
 en la raíz: `[{"id": "campaña", "level": "info", "text": {"es": "...", "en": "..."}}]` (`level`: `info`, `warn` o `error`).
