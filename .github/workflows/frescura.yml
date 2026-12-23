@@ -23,10 +23,17 @@ jobs:
           edad = (D.datetime.now(D.timezone.utc) - D.datetime.fromisoformat(m['generated'].replace('Z', '+00:00'))).total_seconds() / 3600
           dia = m['days'][-1]
           print(f'Última corrida hace {edad:.0f} h; último día {dia}; avisos: {[a["id"] for a in m["notices"]]}')
-          f = m['layers']['cur'][dia]
+          cur = max(m['layers']['cur'])
+          f = m['layers']['cur'][cur]
           peso = len(u.urlopen(web + f['f'], timeout=60).read())
           if peso != f['b']:
-              sys.exit(f'Corrientes del {dia}: {peso} bytes, se esperaban {f["b"]}')
+              sys.exit(f'Corrientes del {cur}: {peso} bytes, se esperaban {f["b"]}')
           if edad > 36:
-              sys.exit('Los datos tienen más de 36 horas: revisar el servidor')
+              sys.exit('La última corrida fue hace más de 36 horas: revisar el servidor')
+          atraso = (D.datetime.now(D.timezone.utc).date() - D.date.fromisoformat(cur)).days
+          if atraso > 3:
+              sys.exit(f'Las corrientes más nuevas son del {cur} (hace {atraso} días)')
+          malos = [a for a in m['notices'] if a['code'] != 'manual' and (a['level'] == 'error' or a['code'] in ('download', 'compute', 'missing'))]
+          if malos:
+              sys.exit('Hay fuentes con problemas: ' + '; '.join(f"{a['id']} ({a['code']}, último dato {a.get('last', '-')})" for a in malos))
           PY

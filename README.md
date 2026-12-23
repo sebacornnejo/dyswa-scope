@@ -26,12 +26,14 @@ El servidor solo sale hacia afuera: no recibe conexiones ni expone nada. La web 
 `pipeline/diario.sh` llama a `operar.py`, que:
 
 1. baja altimetría, temperatura, salinidad y clorofila de Copernicus Marine, y clorofila de PACE, VIIRS y Sentinel-3 de la NASA;
-2. calcula solo los días que faltan de los últimos 15: corrientes, FTLE, origen del agua, retención, ingreso a plataforma y remolinos;
+2. calcula los días que faltan de los últimos 15 (corrientes, FTLE, origen del agua, retención, ingreso a plataforma y remolinos) y
+   rehace los que Copernicus actualizó: cada mapa de altimetría se vuelve a producir a los 3 y a los 6 días, con más pasadas;
 3. codifica los campos (`codec.py`), borra lo que tiene más de 30 días y arma `manifest.json`;
-4. publica y comprueba desde afuera que la web muestre la versión nueva.
+4. publica y comprueba desde afuera que la web muestre la versión nueva. Lo hace dos veces: antes y después de los satélites, que pueden tardar.
 
-Si una fuente falla, la web muestra un aviso y sigue con el último dato bueno. Para escribir un aviso propio, `avisos.json`
-en la raíz: `[{"id": "campaña", "text": {"es": "...", "en": "..."}}]`.
+Si una fuente falla, la web muestra un aviso y sigue con el último dato bueno. Todos los días `frescura.yml` la revisa desde GitHub y, si
+los datos envejecen o una fuente sigue caída, el trabajo falla y GitHub manda un correo. Para escribir un aviso propio, `avisos.json`
+en la raíz: `[{"id": "campaña", "level": "info", "text": {"es": "...", "en": "..."}}]` (`level`: `info`, `warn` o `error`).
 
 Las credenciales viven solo en el servidor, fuera del repositorio.
 `reunir.py` revisa cada publicación y la frena si aparece algo que no corresponde.

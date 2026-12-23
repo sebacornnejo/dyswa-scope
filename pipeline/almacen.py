@@ -1,7 +1,8 @@
 """Archivos listos para la web y su índice.
 
 almacen/data/<AAAAMMDD>/<capa>.<huella>.bin   lo que se publica
-almacen/indice.json                           {"capas": {capa: {dia: FileRef}}, "remolinos": {dia: FileRef}, "avisos": {clave: Notice}}
+almacen/indice.json                           {"capas": {capa: {dia: FileRef}}, "remolinos": {dia: FileRef}, "avisos": {clave: Notice},
+                                              "produccion": {dia: versión del mapa de altimetría con que se calculó}}
 Varios procesos pueden agregar a la vez: el índice se modifica con candado y se reemplaza de forma atómica."""
 import contextlib, datetime as D, fcntl, gzip, json, os
 import codec
@@ -53,6 +54,7 @@ def podar(dias):
     with indice() as i:
         for g in [*i['capas'].values(), i['remolinos']]:
             for d in [d for d in g if d < lim]: del g[d]
+        i['produccion'] = {d: p for d, p in i.get('produccion', {}).items() if d >= lim}
         vivos = {r['f'] for g in [*i['capas'].values(), i['remolinos']] for r in g.values()} | {r['hd']['f'] for g in i['capas'].values() for r in g.values() if 'hd' in r}
         for c in os.listdir(DATA):
             p = os.path.join(DATA, c)
