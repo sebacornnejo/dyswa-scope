@@ -40,7 +40,8 @@ echo "subido: $(du -sh "$PUB" | cut -f1) en $(find "$PUB" -type f | wc -l) archi
 QUIERO="$("$PY" -c "import json;print(json.load(open('$PUB/data/manifest.json'))['generated'])")"
 for i in $(seq 1 30); do
   VEO="$(curl -fsS -m 20 "$WEB/data/manifest.json?t=$RANDOM$i" 2>/dev/null | "$PY" -c "import json,sys;print(json.load(sys.stdin)['generated'])" 2>/dev/null || true)"
-  [[ "$VEO" == "$QUIERO" ]] && { echo "en línea: $WEB/ ($VEO)"; exit 0; }
+  # también la app: al cambiar solo la página, los datos llevan la misma fecha
+  [[ "$VEO" == "$QUIERO" ]] && curl -fsS -m 20 "$WEB/index.html?t=$RANDOM$i" 2>/dev/null | cmp -s - "$PUB/index.html" && { echo "en línea: $WEB/ ($VEO)"; exit 0; }
   sleep 20
 done
 echo "Subido, pero la web sigue mostrando ${VEO:-nada} tras 10 minutos" >&2; exit 1
