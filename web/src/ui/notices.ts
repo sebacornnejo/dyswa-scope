@@ -1,5 +1,6 @@
 import type { Notice } from '../contract';
 import { dayLabel, dict, moment } from '../i18n';
+import { resumeFollow } from './actions';
 import { failures, netTrouble, retryAll } from './data';
 import { h } from './dom';
 import { layerOfData } from './model';
@@ -10,10 +11,15 @@ export interface Alert {
   level: Notice['level'];
   text: string;
   action?: { label: string; run: () => void };
+  /** se muestra solo aunque no sea un error */
+  shows?: boolean;
 }
 
 const STALE_HOURS = 36;
 const dismissed = new Set<string>();
+
+/** lo escribe el pintado del mapa */
+export const pending = { text: '' };
 
 export const reload = { manifest: () => undefined as void, geo: () => undefined as void };
 
@@ -43,6 +49,9 @@ export function alerts(): Alert[] {
   }
 
   const m = state.manifest;
+  if (m && state.lostDay) {
+    out.push({ id: `day:${state.lostDay}`, level: 'info', shows: true, text: t.lostDay(dayLabel(state.lostDay, state.lang), dayLabel(state.day, state.lang)) });
+  }
   if (m) {
     const at = Date.parse(m.generated);
     const hours = Math.floor((Date.now() - at) / 36e5);
@@ -68,11 +77,24 @@ export function noticesPanel(): Node[] {
   return list.length ? [h('ul', { class: 'notices' }, ...list.map((a) => item(a)))] : [h('p', { class: 'note' }, t.none)];
 }
 
+/** Marcas sobre el mapa: lo que se ve no es lo pedido, o el barco no se está siguiendo. */
+function mapNotes(): Node[] {
+  const t = dict(state.lang);
+  const out: Node[] = [];
+  if (pending.text) out.push(h('li', { class: 'mapnote', id: 'stale' }, h('p', {}, pending.text)));
+  if (state.follow && state.followPaused) {
+    out.push(
+      h('li', { class: 'mapnote', id: 'paused' }, h('p', {}, t.boat.paused), h('button', { class: 'act', 'data-k': 'resume', onclick: resumeFollow }, t.boat.resume)),
+    );
+  }
+  return out;
+}
+
 /** Los errores se muestran solos, y también la advertencia de bienvenida una única vez. */
 export function floating(): Node[] {
   const t = dict(state.lang);
   const out: Node[] = alerts()
-    .filter((a) => a.level === 'error' && !dismissed.has(a.id))
+    .filter((a) => (a.level === 'error' || a.shows) && !dismissed.has(a.id))
     .map((a) =>
       item(
         a,
@@ -83,6 +105,7 @@ export function floating(): Node[] {
         ),
       ),
     );
+  out.unshift(...mapNotes());
   if (!state.welcomed) {
     out.push(
       h(

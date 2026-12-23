@@ -25,6 +25,36 @@ export function initialBearing(a: LngLat, b: LngLat): number {
   return (Math.atan2(y, x) / rad + 360) % 360;
 }
 
+/* Loxodrómica: el recorrido a rumbo constante, que en Mercator es una recta. */
+
+const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * rad) / 2));
+
+/** Diferencias de latitud, de latitud aumentada y de longitud (por el lado corto), en radianes. */
+function rhumb(a: LngLat, b: LngLat): { dphi: number; dpsi: number; dlambda: number } {
+  let dlambda = (b[0] - a[0]) * rad;
+  if (Math.abs(dlambda) > Math.PI) dlambda -= Math.sign(dlambda) * 2 * Math.PI;
+  return { dphi: (b[1] - a[1]) * rad, dpsi: mercator(b[1]) - mercator(a[1]), dlambda };
+}
+
+export function rhumbMetres(a: LngLat, b: LngLat): number {
+  const { dphi, dpsi, dlambda } = rhumb(a, b);
+  const q = Math.abs(dpsi) > 1e-10 ? dphi / dpsi : Math.cos(a[1] * rad);
+  return R * Math.hypot(dphi, q * dlambda);
+}
+
+export function rhumbBearing(a: LngLat, b: LngLat): number {
+  const { dpsi, dlambda } = rhumb(a, b);
+  return (Math.atan2(dlambda, dpsi) / rad + 360) % 360;
+}
+
+/** Punto a la fracción f del recorrido a rumbo constante entre a y b. */
+export function rhumbAlong(a: LngLat, b: LngLat, f: number): LngLat {
+  const { dphi, dpsi, dlambda } = rhumb(a, b);
+  const lat = a[1] + (f * dphi) / rad;
+  const g = Math.abs(dpsi) > 1e-10 ? (mercator(lat) - mercator(a[1])) / dpsi : f;
+  return [a[0] + (g * dlambda) / rad, lat];
+}
+
 function vec(p: LngLat): [number, number, number] {
   const la = p[1] * rad;
   const lo = p[0] * rad;
@@ -148,10 +178,10 @@ export function buildLandIndex(land: GeoData['land']): LandIndex {
   }
 
   function crosses(a: LngLat, b: LngLat): boolean {
-    const d = metres(a, b);
+    const d = rhumbMetres(a, b);
     const k = Math.max(1, Math.ceil(d / STEP));
     const pts: LngLat[] = [];
-    for (let i = 0; i <= k; i++) pts.push(along(a, b, i / k));
+    for (let i = 0; i <= k; i++) pts.push(rhumbAlong(a, b, i / k));
     const skipA = hugsCoast(a);
     const skipB = hugsCoast(b);
     const ignored = (p: LngLat) => (skipA && metres(p, a) < PORT_M) || (skipB && metres(p, b) < PORT_M);
@@ -193,8 +223,8 @@ export function legs(points: LngLat[], land: LandIndex | null): Leg[] {
     out.push({
       from,
       to,
-      metres: metres(from, to),
-      bearing: initialBearing(from, to),
+      metres: rhumbMetres(from, to),
+      bearing: rhumbBearing(from, to),
       land: land ? land.crosses(from, to) : false,
     });
   }

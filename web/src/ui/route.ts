@@ -5,6 +5,7 @@ import { parseCoord } from '../nav/parse';
 import { bearing, coord, distance, duration, speed, speedFromMs, speedToMs } from '../nav/units';
 import { addPoint, editRoute, goTo, hooks, removePoint, setSpeed, undoRoute } from './actions';
 import { eddies } from './data';
+import { fixInfo, interpreted } from './fix';
 import { h } from './dom';
 import { eddiesName, pickEddies, routePoints, world } from './model';
 import { invalidate, shareHash, state } from './state';
@@ -47,7 +48,8 @@ function asText(points: LngLat[]): string {
 
 function submit(e: Event): void {
   e.preventDefault();
-  const r = parseCoord(state.routeText);
+  const r = parseCoord(state.routeText, state.manifest?.region);
+  state.routeAssumed = r.ok && r.assumed ? r.p : null;
   if (r.ok) {
     state.routeText = '';
     state.routeError = null;
@@ -129,6 +131,7 @@ export function routePanel(): Node[] {
       h('button', { class: 'act', type: 'submit', 'data-k': 'route-add' }, r.add),
     ),
     state.routeError ? h('p', { class: 'warn', id: 'route-error', role: 'alert' }, t.boat.parse[state.routeError]) : null,
+    state.routeAssumed ? h('p', { class: 'warn', role: 'status' }, interpreted(state.routeAssumed)) : null,
     eddyChooser(),
   ];
   const out: (Node | null)[] = [];
@@ -175,7 +178,7 @@ export function routePanel(): Node[] {
         ...points.map((p, i) => {
           const k = boatStart ? i - 1 : i;
           const leg = i > 0 ? list[i - 1] : null;
-          const c = coord(p, u.coord, state.lang);
+          const c = coord(p, u.coord, state.lang, boatStart && i === 0 && fixInfo(state.fix!).coarse);
           return h(
             'li',
             { class: k === state.routeSel ? 'on' : '' },
@@ -221,6 +224,22 @@ export function routePanel(): Node[] {
   out.push(h('p', { class: 'note' }, r.assume));
 
   const has = state.route.length > 0;
+  // lo que se comparte o exporta: la salida es la posición real del barco salvo que se la saque
+  const shared = boatStart && !state.shareBoat ? state.route : points;
+  if (boatStart) {
+    const box = h('input', {
+      type: 'checkbox',
+      checked: !state.shareBoat,
+      'data-k': 'omit-boat',
+      onchange: (e: Event) => {
+        state.shareBoat = !(e.target as HTMLInputElement).checked;
+        state.routeNote = '';
+        invalidate();
+      },
+    });
+    if (state.shareBoat) out.push(h('p', { class: 'warn', 'data-k': 'has-boat' }, r.includesBoat));
+    out.push(h('label', { class: 'check' }, box, h('span', {}, r.omitBoat)));
+  }
   const btn = (label: string, key: string, fn: () => void, on: boolean) =>
     h('button', { class: 'act', 'data-k': key, disabled: !on, onclick: fn }, label);
   out.push(
@@ -229,9 +248,9 @@ export function routePanel(): Node[] {
       { class: 'actions' },
       btn(r.undo, 'undo', undoRoute, state.history.length > 0),
       btn(r.clear, 'clear', () => editRoute([]), has),
-      btn(r.share, 'share', () => void copy(new URL(shareHash(points), location.href).href), has),
-      btn(r.copy, 'copy', () => void copy(asText(points)), has),
-      btn(r.gpx, 'gpx', () => download(points), has),
+      btn(r.share, 'share', () => void copy(new URL(shareHash(shared), location.href).href), has),
+      btn(r.copy, 'copy', () => void copy(asText(shared)), has),
+      btn(r.gpx, 'gpx', () => download(shared), has),
     ),
   );
   if (state.routeNote === 'copied') out.push(h('p', { class: 'note', role: 'status' }, r.copied));

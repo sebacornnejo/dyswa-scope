@@ -1,45 +1,31 @@
 import type { DataId, EddyDay, Field, FileRef, GeoData, LayerDef, Manifest, Variant } from '../contract';
 import { decodeEddies, decodeField, unpackIsobaths, unpackLand } from './codec';
+import { pull } from './net';
+
+export { NetError } from './net';
 
 const BASE = new URL('data/', document.baseURI);
 const BOX = 'campos-v1';
-
-export class NetError extends Error {}
-
-async function pull(url: URL, init: RequestInit = {}, ms = 45000): Promise<Response> {
-  let last: unknown;
-  // Internet de barco: tres intentos con espera creciente antes de rendirse.
-  for (let k = 0; k < 3; k++) {
-    const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), ms);
-    try {
-      const r = await fetch(url, { ...init, signal: stop.signal });
-      if (r.ok) return r;
-      last = new Error(String(r.status));
-      if (r.status === 404) break;
-    } catch (e) {
-      last = e;
-    } finally {
-      clearTimeout(timer);
-    }
-    if (k < 2) await new Promise((ok) => setTimeout(ok, 700 * 2 ** k));
-  }
-  throw new NetError(`${url.pathname}: ${String(last)}`);
-}
 
 /**
  * Los archivos llevan huella en el nombre, así que uno ya bajado sirve para siempre:
  * se guardan en el navegador para no gastar datos dos veces.
  */
-async function bytes(ref: { f: string }): Promise<Uint8Array> {
+async function bytes<T>(ref: { f: string }, decode: (raw: Uint8Array) => T): Promise<T> {
   const url = new URL(ref.f, BASE);
   const box = 'caches' in window ? await caches.open(BOX).catch(() => null) : null;
   const hit = await box?.match(url.href).catch(() => undefined);
-  if (hit) return new Uint8Array(await hit.arrayBuffer());
-  const r = await pull(url);
-  const copy = box ? r.clone() : null;
-  const out = new Uint8Array(await r.arrayBuffer());
-  if (copy) void box!.put(url.href, copy).catch(() => undefined);
+  if (hit) {
+    try {
+      return decode(new Uint8Array(await hit.arrayBuffer()));
+    } catch {
+      // copia dañada: se descarta y se baja de nuevo
+      await box!.delete(url.href).catch(() => false);
+    }
+  }
+  const raw = await pull(url);
+  const out = decode(raw);
+  if (box) void box.put(url.href, new Response(raw as Uint8Array<ArrayBuffer>)).catch(() => undefined);
   return out;
 }
 
@@ -58,11 +44,12 @@ function once<T>(key: string, make: () => Promise<T>, keep = 24): Promise<T> {
   return p;
 }
 
+const json = async <T>(url: URL, init?: RequestInit): Promise<T> => JSON.parse(new TextDecoder().decode(await pull(url, init))) as T;
+
 export async function loadManifest(): Promise<Manifest> {
-  const r = await pull(new URL('manifest.json', BASE), { cache: 'no-cache' }, 25000);
-  const m = (await r.json()) as Manifest;
+  const m = await json<Manifest>(new URL('manifest.json', BASE), { cache: 'no-cache' });
   if (m.v !== 1 || !m.days?.length) throw new Error('manifest');
-  void prune(m);
+  await prune(m);
   return m;
 }
 
@@ -113,16 +100,16 @@ export function pickVariant(m: Manifest, layer: LayerDef, v: Variant, day: strin
 
 export function loadField(ref: FileRef, detail = false): Promise<Field> {
   const r = detail && ref.hd ? ref.hd : ref;
-  return once(r.f, async () => decodeField(await bytes(r)));
+  return once(r.f, () => bytes(r, decodeField));
 }
 
 export function loadEddies(ref: FileRef): Promise<EddyDay> {
-  return once(ref.f, async () => decodeEddies(await bytes(ref)));
+  return once(ref.f, () => bytes(ref, decodeEddies));
 }
 
 export function loadGeo(): Promise<GeoData> {
   return once('geo', async () => {
-    const get = async <T>(n: string) => (await pull(new URL(`geo/${n}.json`, document.baseURI))).json() as Promise<T>;
+    const get = <T>(n: string) => json<T>(new URL(`geo/${n}.json`, document.baseURI));
     const [land, isobaths, places] = await Promise.all([
       get<number[][][]>('land').then(unpackLand),
       get<Record<string, number[][]>>('isobaths').then(unpackIsobaths),

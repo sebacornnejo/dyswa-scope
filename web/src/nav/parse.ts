@@ -1,11 +1,16 @@
 import type { LngLat } from '../contract';
 
-export type ParseResult = { ok: true; p: LngLat } | { ok: false; reason: 'empty' | 'format' | 'range' };
+export type ParseResult =
+  | { ok: true; p: LngLat; assumed?: boolean }
+  | { ok: false; reason: 'empty' | 'format' | 'range' | 'hemisphere' };
+
+/** oeste, sur, este, norte */
+const REGION = [-71, -59, -42, -32.8];
 
 type Num = { kind: 'num'; negative: boolean; signed: boolean; value: number };
 type Hem = { kind: 'hem'; letter: 'N' | 'S' | 'E' | 'W' };
 type Token = Num | Hem;
-type Reason = 'format' | 'range';
+type Reason = 'format' | 'range' | 'hemisphere';
 
 const HEMISPHERE: Record<string, Hem['letter']> = { n: 'N', s: 'S', e: 'E', w: 'W', o: 'W' };
 
@@ -51,7 +56,7 @@ function angle(nums: Num[], letter: Hem['letter'] | undefined): { ok: true; v: n
   return { ok: true, v: negative ? -mag : mag };
 }
 
-export function parseCoord(text: string): ParseResult {
+export function parseCoord(text: string, region: readonly number[] = REGION): ParseResult {
   const s = normalize(text);
   if (s === '') return { ok: false, reason: 'empty' };
   const toks = tokenize(s);
@@ -104,5 +109,11 @@ export function parseCoord(text: string): ParseResult {
     [lat, lon] = [vals[la], vals[lo]];
   }
   if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return fail('range');
+  // Sin signo ni letra no se sabe el hemisferio: solo se supone sur y oeste si así cae donde se trabaja.
+  if (hems.length === 0 && !nums.some((n) => n.signed)) {
+    const [west, south, east, north] = region;
+    const inside = -lon >= west && -lon <= east && -lat >= south && -lat <= north;
+    return inside ? { ok: true, p: [-lon, -lat], assumed: true } : fail('hemisphere');
+  }
   return { ok: true, p: [lon, lat] };
 }

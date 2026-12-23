@@ -95,9 +95,15 @@ function sexagesimal(abs: number, decimals: number): { d: number; m: number; s: 
   return { d, m, s };
 }
 
-function formatOne(x: number, f: CoordFormat, lang: Lang, pos: string, neg: string): string {
+function formatOne(x: number, f: CoordFormat, lang: Lang, pos: string, neg: string, coarse: boolean): string {
   const hem = x >= 0 ? pos : neg;
   const abs = Math.abs(x);
+  if (coarse) {
+    // con una posición aproximada, más cifras serían inventadas
+    if (f === 'dd') return `${fixed(abs, 2, lang)}° ${hem}`;
+    const total = Math.round(abs * 60);
+    return `${Math.floor(total / 60)}°${String(total % 60).padStart(2, '0')}′ ${hem}`;
+  }
   if (f === 'dd') return `${fixed(abs, 5, lang)}° ${hem}`;
   if (f === 'dms') {
     const { d, m, s } = sexagesimal(abs, 1);
@@ -110,11 +116,11 @@ function formatOne(x: number, f: CoordFormat, lang: Lang, pos: string, neg: stri
   return `${d}°${fixed(m, 3, lang).padStart(6, '0')}′ ${hem}`;
 }
 
-export function coord(p: [number, number], f: CoordFormat, lang: Lang): { lat: string; lon: string } {
+export function coord(p: [number, number], f: CoordFormat, lang: Lang, coarse = false): { lat: string; lon: string } {
   const [lon, lat] = p;
   return {
-    lat: formatOne(lat, f, lang, 'N', 'S'),
-    lon: formatOne(lon, f, lang, 'E', lang === 'es' ? 'O' : 'W'),
+    lat: formatOne(lat, f, lang, 'N', 'S', coarse),
+    lon: formatOne(lon, f, lang, 'E', lang === 'es' ? 'O' : 'W', coarse),
   };
 }
 

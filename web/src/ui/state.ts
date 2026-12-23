@@ -5,6 +5,7 @@ import { defaultUnits, type Units } from '../nav/units';
 
 export type PanelId = 'layers' | 'route' | 'boat' | 'notices' | 'units' | 'about';
 export type Overlay = 'particles' | 'eddies' | 'isobaths' | 'places' | 'graticule';
+export type ParseError = 'empty' | 'format' | 'range' | 'hemisphere';
 export type GpsError = 'denied' | 'timeout' | 'unavailable' | 'unsupported';
 
 const PREFS = 'spasso-prefs';
@@ -58,6 +59,8 @@ export const state = {
   layer: 'cur',
   variants: {} as Record<string, string>,
   day: '',
+  /** día que pedía un enlace y ya no está publicado */
+  lostDay: null as string | null,
   detail: false,
 
   panel: null as PanelId | null,
@@ -68,10 +71,14 @@ export const state = {
 
   fix: null as VesselFix | null,
   follow: false,
+  /** el mapa se movió con la mano: el GPS sigue, el recentrado espera */
+  followPaused: false,
   locating: false,
   gpsError: null as GpsError | null,
   manualText: '',
-  manualError: null as 'empty' | 'format' | 'range' | null,
+  manualError: null as ParseError | null,
+  /** las coordenadas venían sin hemisferio y se tomaron como sur y oeste */
+  manualAssumed: null as LngLat | null,
 
   route: [] as LngLat[],
   history: [] as LngLat[][],
@@ -79,7 +86,10 @@ export const state = {
   routeMode: false,
   routeSel: null as number | null,
   routeText: '',
-  routeError: null as 'empty' | 'format' | 'range' | null,
+  routeError: null as ParseError | null,
+  routeAssumed: null as LngLat | null,
+  /** incluir la posición del barco al compartir o exportar */
+  shareBoat: true,
   routeNote: '' as '' | 'copied' | 'opened' | 'manual',
   speedMs: prefs.speedMs && prefs.speedMs > 0 ? prefs.speedMs : (10 * 1852) / 3600,
   speedText: null as string | null,

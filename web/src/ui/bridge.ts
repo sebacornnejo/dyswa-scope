@@ -3,6 +3,7 @@ import { bearing, compass, coord, depth, speed } from '../nav/units';
 import { openCard, openPanel } from './actions';
 import { readCurrent, readDepth } from './card';
 import { $, h, mount } from './dom';
+import { fixInfo } from './fix';
 import { inRegion, target, world } from './model';
 import { alerts } from './notices';
 import { invalidate, save, state } from './state';
@@ -15,22 +16,26 @@ export function bridge(): void {
 
   const pos = $('position');
   if (!at) {
+    pos.classList.remove('old');
     mount(
       pos,
       h('span', { class: 'label' }, label),
       h('button', { class: 'hintbtn', 'data-k': 'nopos', onclick: () => openPanel('boat') }, t.bridge.noneHint),
     );
   } else {
-    const c = coord(at.p, state.units.coord, state.lang);
+    const info = at.boat ? fixInfo(fix!) : null;
+    const c = coord(at.p, state.units.coord, state.lang, info?.coarse);
+    pos.classList.toggle('old', !!info?.old);
     mount(
       pos,
       h('span', { class: 'label' }, label),
       h(
         'button',
-        { class: 'bigpos', 'data-k': 'pos', 'aria-label': `${label}: ${c.lat}, ${c.lon}. ${t.bridge.open}`, onclick: () => openCard(true) },
+        { class: 'bigpos', 'data-k': 'pos', 'aria-label': [`${label}: ${c.lat}, ${c.lon}`, info?.note, t.bridge.open].filter(Boolean).join('. '), onclick: () => openCard(true) },
         h('span', {}, c.lat),
         h('span', {}, c.lon),
       ),
+      info?.note ? h('span', { class: info.old || info.coarse ? 'fixnote warn' : 'fixnote', 'data-k': 'fixnote' }, info.note) : null,
     );
   }
 

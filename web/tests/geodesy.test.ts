@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { unpackIsobaths, unpackLand } from '../src/data/codec';
 import { describe, expect, it } from 'vitest';
 import type { LngLat } from '../src/contract';
-import { along, buildLandIndex, initialBearing, legs, metres, toIsobath } from '../src/nav/geodesy';
+import { along, buildLandIndex, initialBearing, legs, metres, rhumbAlong, rhumbBearing, rhumbMetres, toIsobath } from '../src/nav/geodesy';
 
 /*
  * Valores de referencia: pyproj.Geod(a=6371008.8, b=6371008.8) (esfera, radio medio),
@@ -164,12 +164,46 @@ describe('tierra', () => {
     expect(l.from).toEqual(MADRYN);
     expect(l.to).toEqual(USHUAIA);
     expect(l.land).toBe(true);
-    expect(Math.abs(l.metres - 1358449.3584912114)).toBeLessThan(0.5);
-    expect(l.bearing).toBeCloseTo(188.9113707704197, 5);
+    // los tramos van a rumbo constante, no por círculo máximo
+    expect(Math.abs(l.metres - 1358553.5115)).toBeLessThan(0.5);
+    expect(l.bearing).toBeCloseTo(190.0574495, 5);
   });
 
   it('legs sin índice no marca cruces y con un solo punto no da tramos', () => {
     expect(legs([MADRYN, USHUAIA], null)[0].land).toBe(false);
     expect(legs([MADRYN], idx)).toEqual([]);
+  });
+});
+
+describe('rumbo constante (loxodrómica)', () => {
+  const west: LngLat = [-65, -45];
+  const east: LngLat = [-45, -45];
+
+  it('por un paralelo el rumbo es 090 y la distancia la del paralelo', () => {
+    expect(rhumbBearing(west, east)).toBeCloseTo(90, 9);
+    expect(rhumbBearing(east, west)).toBeCloseTo(270, 9);
+    expect(Math.abs(rhumbMetres(west, east) - 1572535.905)).toBeLessThan(0.5);
+    // el círculo máximo sale más al sur y es algo más corto
+    expect(initialBearing(west, east)).toBeGreaterThan(95);
+    expect(metres(west, east)).toBeLessThan(rhumbMetres(west, east));
+  });
+
+  it('por un meridiano coincide con el círculo máximo', () => {
+    expect(rhumbBearing([-55, -40], [-55, -50])).toBeCloseTo(180, 9);
+    expect(rhumbMetres([-55, -40], [-55, -50])).toBeCloseTo(metres([-55, -40], [-55, -50]), 3);
+  });
+
+  it('en oblicuo, contra un cálculo aparte', () => {
+    expect(Math.abs(rhumbMetres([-57.55, -38], [-57.85, -51.7]) - 1523553.551)).toBeLessThan(0.5);
+    expect(rhumbBearing([-57.55, -38], [-57.85, -51.7])).toBeCloseTo(180.883069, 5);
+  });
+
+  it('los puntos intermedios mantienen el rumbo', () => {
+    const a: LngLat = [-65, -42];
+    const b: LngLat = [-50, -55];
+    const mid = rhumbAlong(a, b, 0.5);
+    expect(rhumbBearing(a, mid)).toBeCloseTo(rhumbBearing(a, b), 8);
+    expect(rhumbMetres(a, mid)).toBeCloseTo(rhumbMetres(a, b) / 2, 3);
+    expect(rhumbAlong(a, b, 1)[0]).toBeCloseTo(b[0], 9);
   });
 });

@@ -94,3 +94,20 @@ describe('rechazos', () => {
     expect(parseCoord('95 0 S 60 W')).toEqual({ ok: false, reason: 'range' });
   });
 });
+
+describe('sin signo ni letra', () => {
+  it('se toma como sur y oeste si así cae en la región, y lo avisa', () => {
+    expect(parseCoord('45.5 60.25')).toEqual({ ok: true, p: [-60.25, -45.5], assumed: true });
+    expect(parseCoord('45 30 60 15')).toEqual({ ok: true, p: [-60.25, -45.5], assumed: true });
+  });
+
+  it('si no cae en la región pide el hemisferio', () => {
+    expect(parseCoord('20 40')).toEqual({ ok: false, reason: 'hemisphere' });
+  });
+
+  it('con signo o letra no se supone nada', () => {
+    expect(parseCoord('-45.5 -60.25')).toEqual({ ok: true, p: [-60.25, -45.5] });
+    expect(parseCoord('+45.5 +60.25')).toEqual({ ok: true, p: [60.25, 45.5] });
+    expect(parseCoord('45.5N 60.25E')).toEqual({ ok: true, p: [60.25, 45.5] });
+  });
+});

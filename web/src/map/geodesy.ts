@@ -9,37 +9,6 @@ export const latOf = (y: number): number => Math.atan(Math.sinh(Math.PI * (1 - 2
 
 export const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-/** Distancia en km por círculo máximo. */
-export function distance([lon1, lat1]: LngLat, [lon2, lat2]: LngLat): number {
-  const a = Math.sin(((lat2 - lat1) * RAD) / 2);
-  const b = Math.sin(((lon2 - lon1) * RAD) / 2);
-  return 2 * EARTH * Math.asin(Math.min(1, Math.sqrt(a * a + Math.cos(lat1 * RAD) * Math.cos(lat2 * RAD) * b * b)));
-}
-
-/** Tramo por círculo máximo con un punto cada 15 km como mucho. */
-export function greatCircle(from: LngLat, to: LngLat): LngLat[] {
-  const km = distance(from, to);
-  const steps = clamp(Math.ceil(km / 15), 1, 256);
-  const angle = km / EARTH;
-  if (steps === 1 || angle < 1e-9) return [from, to];
-  const vector = ([lon, lat]: LngLat) => [
-    Math.cos(lat * RAD) * Math.cos(lon * RAD),
-    Math.cos(lat * RAD) * Math.sin(lon * RAD),
-    Math.sin(lat * RAD),
-  ];
-  const a = vector(from);
-  const b = vector(to);
-  const line: LngLat[] = [from];
-  for (let i = 1; i < steps; i++) {
-    const p = Math.sin((1 - i / steps) * angle) / Math.sin(angle);
-    const q = Math.sin((i / steps) * angle) / Math.sin(angle);
-    const [x, y, z] = [0, 1, 2].map((k) => p * a[k] + q * b[k]);
-    line.push([Math.atan2(y, x) / RAD, Math.atan2(z, Math.hypot(x, y)) / RAD]);
-  }
-  line.push(to);
-  return line;
-}
-
 export function circle([lon, lat]: LngLat, meters: number): LngLat[] {
   const d = meters / 1000 / EARTH;
   const ring: LngLat[] = [];

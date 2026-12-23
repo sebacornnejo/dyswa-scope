@@ -125,8 +125,10 @@ export const es = {
     speed: (unit: string) => `Velocidad del barco (${unit})`,
     badSpeed: 'Escribí una velocidad mayor que cero.',
     eta: 'Llegada estimada',
-    assume: 'El tiempo solo considera distancia y velocidad constante. No incluye corriente, viento ni mar.',
+    assume: 'Cada tramo es a rumbo verdadero constante (recta en el mapa). El tiempo solo considera distancia y velocidad constante: no incluye corriente, viento ni mar.',
     land: (n: string) => `Atención: cruza tierra (${n}).`,
+    includesBoat: 'Compartir, copiar y GPX incluyen la posición actual del barco.',
+    omitBoat: 'No incluir la posición del barco',
     undo: 'Deshacer',
     clear: 'Borrar todo',
     share: 'Compartir enlace',
@@ -143,8 +145,14 @@ export const es = {
     locate: 'Usar mi ubicación',
     locating: 'Buscando posición…',
     follow: 'Seguir al barco',
-    privacy: 'La ubicación no sale de este equipo.',
+    privacy: 'La ubicación no se envía a ningún servidor. Solo sale del equipo si compartís una ruta que la incluya.',
     manual: 'O escribí las coordenadas',
+    paused: 'Seguimiento en pausa: moviste el mapa.',
+    resume: 'Volver a seguir',
+    old: 'posición vieja',
+    ago: (t: string) => `hace ${t}`,
+    approx: (km: string) => `aproximada (±${km} km)`,
+    interpreted: (p: string) => `Sin hemisferio: se interpretó como ${p}.`,
     example: 'Ejemplo: 45°30′S 60°15′O, o -45.5 -60.25',
     set: 'Fijar posición',
     forget: 'Borrar posición',
@@ -159,6 +167,7 @@ export const es = {
     parse: {
       empty: 'Escribí una latitud y una longitud.',
       format: 'No se entiende el formato. Poné primero la latitud y después la longitud, como en el ejemplo.',
+      hemisphere: 'Falta el hemisferio. Agregá S o N y O o E, o poné el signo menos para sur y oeste.',
       range: 'Los números están fuera de rango: latitud hasta 90° y longitud hasta 180°.',
     },
     outside: 'La posición está fuera de la región cubierta: se ve en el mapa, pero no hay datos ahí.',
@@ -181,6 +190,7 @@ export const es = {
     cloudy: (what: string, last: string) =>
       `${what}: el satélite pasó, pero casi todo estaba nublado.${last ? ` El último dato es del ${last}.` : ''}`,
     manual: 'Aviso del equipo',
+    lostDay: (day: string, shown: string) => `El ${day} ya no está entre los días disponibles. Se muestra el ${shown}.`,
     old: (when: string, h: number) =>
       `Los datos no se actualizan desde hace ${h < 72 ? `${h} h` : `${Math.floor(h / 24)} días`} (última corrida: ${when}). Se muestra lo último publicado.`,
     offline: 'Sin conexión. Lo que ya está en pantalla se puede seguir mirando; lo que falta no se puede bajar.',
@@ -206,6 +216,11 @@ export const es = {
     c: '°C', f: '°F',
     m: 'metros', ft: 'pies', fm: 'brazas',
     dmm: 'grados y minutos', dms: 'grados, minutos y segundos', dd: 'grados decimales',
+  },
+
+  stale: {
+    day: (shown: string, wanted: string) => `Se ve el ${shown} · bajando ${wanted}…`,
+    other: (shown: string, wanted: string) => `Se ve ${shown} · bajando ${wanted}…`,
   },
 
   used: (size: string) => `${size} descargados en esta sesión`,

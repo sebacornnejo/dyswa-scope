@@ -177,6 +177,16 @@ input::placeholder { color: #8b8b98; }
 
 /* ------------------------------------------------ sobre el mapa */
 
+#floating { pointer-events: none; }
+#floating > li { pointer-events: auto; }
+.mapnote { display: flex; align-items: center; gap: 10px; align-self: center; max-width: 100%; padding: 6px 10px; background: var(--black); border: 2px solid var(--warn); color: var(--warn); font-size: 12px; font-weight: 700; }
+#position.old .bigpos, .coords.old { color: var(--warn); }
+.fixnote { font-size: 11px; line-height: 1.2; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fixnote.warn { color: var(--warn); }
+#position:has(.fixnote) .bigpos { min-height: 34px; }
+#mapctl button.following { background: var(--lime); color: var(--black); }
+#mapctl button.paused { background: var(--warn); color: var(--black); }
+
 #mapctl { position: fixed; z-index: 2; top: calc(var(--top) + var(--safe-t) + var(--gap)); right: var(--gap); display: flex; flex-direction: column; border: 1px solid var(--violet); background: var(--black); }
 body.card-open #mapctl { right: calc(var(--cardw) + 2 * var(--gap)); }
 #mapctl button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--lime); font-size: 24px; line-height: 1; }
@@ -276,6 +286,11 @@ button.unit::after { content: ''; position: absolute; inset: -9px -6px; }
   body.dock-open #mapctl, body.card-open #mapctl { display: none; }
   body.card-open #mapctl { right: var(--gap); }
   #floating { max-height: 32%; }
+  .mapnote { align-self: flex-start; max-width: calc(100% - 52px); }
+  #position:has(.fixnote) .label { display: none; }
+  .fixnote { font-size: 10px; white-space: normal; }
+  /* con nota debajo las coordenadas van en un renglón: la barra mide 64 px */
+  #position:has(.fixnote) .bigpos { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; column-gap: 8px; align-items: center; font-size: 14px; min-height: 30px; }
 }
 @media (max-width: 759px) {
   .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { bottom: calc(var(--foot) + var(--tabs) + var(--safe-b)) !important; }

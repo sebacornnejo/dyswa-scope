@@ -1,20 +1,20 @@
-import type { Field, LngLat, MapView, Variant } from './contract';
+import type { EddyDay, Field, LayerDef, LngLat, MapView, Variant } from './contract';
 import { layers } from './config/layers';
 import { loadGeo, loadManifest } from './data/store';
-import { dict, size } from './i18n';
+import { dayLabel, dict, size } from './i18n';
 import { createMap } from './map';
 import { buildLandIndex } from './nav/geodesy';
 import { coord } from './nav/units';
-import { addPoint, closeCard, goTo, hooks, isMobile, locate, openCard, openPanel, togglePanel } from './ui/actions';
+import { addPoint, closeCard, goTo, hooks, isMobile, locate, openCard, openPanel, resumeFollow, togglePanel } from './ui/actions';
 import { boatPanel } from './ui/boat';
 import { bridge } from './ui/bridge';
 import { cardBody, cardTitle } from './ui/card';
-import { eddies, failed, field, meter, retryAll, scanCache, used } from './ui/data';
+import { dropGone, eddies, failed, field, meter, retryAll, scanCache, source, used } from './ui/data';
 import { $, h, mount } from './ui/dom';
 import { layersPanel } from './ui/layers';
 import { legend } from './ui/legend';
 import { bathyName, eddiesName, layer, layerName, pickEddies, pickFor, target, variant, world } from './ui/model';
-import { alerts, floating, noticesPanel, reload } from './ui/notices';
+import { alerts, floating, noticesPanel, pending, reload } from './ui/notices';
 import { routePanel } from './ui/route';
 import { aboutPanel, unitsPanel } from './ui/settings';
 import { fromHash, invalidate, onRender, state, toHash, type PanelId } from './ui/state';
@@ -44,54 +44,88 @@ function changed(key: string, value: unknown): boolean {
 
 let shownField: Field | null = null;
 let shownVariant: Variant | null = null;
+let shownLayer: LayerDef | null = null;
 let shownFlow: Field | null = null;
-let shownEddies: unknown = null;
+let shownEddies: EddyDay | null = null;
 
-function syncField(m: MapView): void {
+/*
+ * Nunca se deja en pantalla el dato de un día bajo la fecha de otro sin decirlo: si el archivo
+ * pedido falló se quita lo anterior, y mientras baja se conserva con una marca sobre el mapa.
+ * `undefined` significa que todavía está bajando.
+ */
+function wantedField(): Field | null | undefined {
   const l = layer();
   const v = variant();
   const p = pickFor(l);
-  if (!state.manifest) return;
-  let next: Field | null | undefined;
-  if (p) {
-    const ref = state.detail && p.ref.hd ? p.ref.hd : p.ref;
-    next = field(p.ref, v.data === 'bathy' ? bathyName : layerName(l, p.day), state.detail);
-    // mientras baja, o si falló, se deja lo que había solo si es la misma variable
-    if (!next && shownVariant !== v) next = failed(ref.f) ? null : undefined;
-  } else next = null;
-  if (next === undefined || (next === shownField && (v === shownVariant || !next))) return;
-  shownField = next;
-  shownVariant = next ? v : null;
-  m.setField(next, next ? v : null);
+  if (!p) return null;
+  const name = v.data === 'bathy' ? bathyName : layerName(l, p.day);
+  // si falla la versión detallada queda la común, que es del mismo día
+  const detail = state.detail && !!p.ref.hd && !failed(p.ref.hd.f);
+  const got = field(p.ref, name, detail);
+  return got ?? (failed(detail ? p.ref.hd!.f : p.ref.f) ? null : undefined);
+}
+
+function wantedFlow(): Field | null | undefined {
+  if (!state.overlays.particles) return null;
+  const cur = layers.find((l) => l.id === 'cur')!;
+  const p = pickFor(cur, cur.variants[0]);
+  if (!p) return null;
+  return field(p.ref, layerName(cur, p.day)) ?? (failed(p.ref.f) ? null : undefined);
+}
+
+function wantedEddies(): EddyDay | null | undefined {
+  const pk = state.overlays.eddies ? pickEddies() : null;
+  if (!pk) return null;
+  return eddies(pk.ref, eddiesName(pk.day)) ?? (failed(pk.ref.f) ? null : undefined);
+}
+
+/** Qué decir sobre el mapa cuando algo de lo que se ve es de antes. */
+function staleText(nextField: unknown, nextFlow: unknown, nextEddies: unknown): string {
+  const t = dict(state.lang);
+  const day = (d: string) => dayLabel(d, state.lang);
+  const l = layer();
+  const wanted = pickFor(l)?.day ?? state.day;
+  if (nextField === undefined && shownField && shownLayer) {
+    if (shownLayer === l && shownVariant === variant()) return t.stale.day(day(shownField.day), day(wanted));
+    const before = shownLayer.id === 'depth' ? shownLayer.name[state.lang] : `${shownLayer.name[state.lang]}, ${day(shownField.day)}`;
+    return t.stale.other(before, l.id === 'depth' ? l.name[state.lang] : `${l.name[state.lang]}, ${day(wanted)}`);
+  }
+  const behind = nextEddies === undefined ? shownEddies : nextFlow === undefined ? shownFlow : null;
+  return behind ? t.stale.day(day(behind.day), day(state.day)) : '';
 }
 
 function syncMap(): void {
+  pending.text = '';
+  if (!state.manifest) return;
+  const nextField = wantedField();
+  const nextFlow = wantedFlow();
+  const nextEddies = wantedEddies();
   const m = map;
   if (!m) return;
-  syncField(m);
 
-  let flow: Field | null | undefined = null;
-  if (state.overlays.particles && state.manifest) {
-    const cur = layers.find((l) => l.id === 'cur')!;
-    const p = pickFor(cur, cur.variants[0]);
-    flow = p ? field(p.ref, layerName(cur, p.day)) : null;
+  if (nextField !== undefined) {
+    const v = nextField ? variant() : null;
+    if (nextField !== shownField || v !== shownVariant) {
+      shownField = nextField;
+      shownVariant = v;
+      shownLayer = nextField ? layer() : null;
+      m.setField(nextField, v);
+    }
   }
-  if (flow !== undefined && flow !== shownFlow) {
-    shownFlow = flow;
-    m.setFlow(flow);
+  if (nextFlow !== undefined && nextFlow !== shownFlow) {
+    shownFlow = nextFlow;
+    m.setFlow(nextFlow);
   }
-
-  const pk = state.overlays.eddies ? pickEddies() : null;
-  const day = pk ? eddies(pk.ref, eddiesName(pk.day)) : null;
-  if (day !== undefined && (day !== shownEddies || changed('eddy', state.eddy))) {
-    shownEddies = day;
-    changed('eddy', state.eddy);
-    m.setEddies(day, state.eddy);
+  if (nextEddies !== undefined && (changed('eddy', state.eddy) || nextEddies !== shownEddies)) {
+    shownEddies = nextEddies;
+    m.setEddies(nextEddies, state.eddy);
   }
+  pending.text = staleText(nextField, nextFlow, nextEddies);
 
   for (const o of ['isobaths', 'places', 'graticule'] as const) if (changed(o, state.overlays[o])) m.setOverlay(o, state.overlays[o]);
   if (changed('lang', state.lang)) m.setLang(state.lang);
-  if (changed('vessel', [state.fix, state.follow])) m.setVessel(state.fix, state.follow);
+  const following = state.follow && !state.followPaused;
+  if (changed('vessel', [state.fix, following])) m.setVessel(state.fix, following);
   const from: LngLat | null = state.fromVessel && state.fix && state.route.length ? [state.fix.lon, state.fix.lat] : null;
   if (changed('route', [state.route, from, state.routeSel])) m.setRoute(state.route, from, state.routeSel);
   const pin = state.held ?? state.pin;
@@ -214,17 +248,28 @@ function icon(d: string): SVGElement {
 
 function mapControls(): void {
   const t = dict(state.lang);
-  const btn = (text: string | Node, label: string, key: string, run: () => void) =>
-    h('button', { 'aria-label': label, title: label, 'data-k': key, onclick: run }, text);
+  const btn = (text: string | Node, label: string, key: string, run: () => void, extra: Record<string, string> = {}) =>
+    h('button', { 'aria-label': label, title: label, 'data-k': key, onclick: run, ...extra }, text);
+  const paused = state.follow && state.followPaused;
   mount(
     $('mapctl'),
     btn('+', t.zoomIn, 'zin', () => map?.zoomBy(1)),
     btn('−', t.zoomOut, 'zout', () => map?.zoomBy(-1)),
-    btn(icon(ICONS.fit), t.fit, 'fit', () => map?.fitRegion()),
-    btn(icon(ICONS.centre), t.centre, 'centre', () => {
-      if (!state.fix) return state.panel === 'boat' ? locate() : openPanel('boat');
-      map?.flyTo([state.fix.lon, state.fix.lat], 7);
+    btn(icon(ICONS.fit), t.fit, 'fit', () => {
+      pauseFollow();
+      map?.fitRegion();
     }),
+    btn(
+      icon(ICONS.centre),
+      paused ? t.boat.resume : t.centre,
+      'centre',
+      () => {
+        if (!state.fix) return state.panel === 'boat' ? locate() : openPanel('boat');
+        if (state.follow) resumeFollow();
+        map?.flyTo([state.fix.lon, state.fix.lat], 7);
+      },
+      state.follow ? { class: paused ? 'paused' : 'following', 'aria-pressed': String(!paused) } : {},
+    ),
   );
   $('mapctl').hidden = !map;
 }
@@ -265,8 +310,8 @@ function render(): void {
   timeline();
   $('used').textContent = used ? `↓ ${size(used, state.lang)}` : '';
   $('used').title = used ? t.used(size(used, state.lang)) : '';
-  mount($('floating'), ...floating());
   syncMap();
+  mount($('floating'), ...floating());
   syncPadding();
 
   const hash = toHash();
@@ -341,6 +386,12 @@ function initKeys(): void {
 
 /* --------------------------------------------------------------- mapa */
 
+function pauseFollow(): void {
+  if (!state.follow || state.followPaused) return;
+  state.followPaused = true;
+  invalidate();
+}
+
 function initMap(m: MapView): void {
   m.on('tap', (p) => {
     if (state.held) {
@@ -384,30 +435,61 @@ function initMap(m: MapView): void {
     if (e) state.pin = [e.lon, e.lat];
     openCard();
   });
-  m.on('userPan', () => {
-    // el usuario mira otra cosa: se sigue recibiendo la posición, pero sin recentrar
-    if (state.follow) m.setVessel(state.fix, false);
-  });
-  hooks.fly = (p, zoom) => m.flyTo(p, zoom);
+  // el usuario mira otra cosa: se sigue recibiendo la posición, pero sin recentrar
+  m.on('userPan', pauseFollow);
+  hooks.fly = (p, zoom) => {
+    if (!state.fix || p[0] !== state.fix.lon || p[1] !== state.fix.lat) pauseFollow();
+    m.flyTo(p, zoom);
+  };
 }
 let dragged = false;
 
 /* ------------------------------------------------------------ arranque */
 
-async function refresh(): Promise<void> {
+let reading: Promise<void> | null = null;
+let readAt = 0;
+
+/** Relee el índice; los pedidos simultáneos comparten la misma lectura. */
+function refresh(): Promise<void> {
+  reading ??= readManifest().finally(() => (reading = null));
+  return reading;
+}
+
+async function readManifest(): Promise<void> {
   try {
     const next = await loadManifest();
     const newest = !state.manifest || state.day === state.manifest.days.at(-1);
     const first = !state.manifest;
     state.manifest = next;
     state.manifestFailed = false;
-    if (!next.days.includes(state.day) || (newest && !first)) state.day = next.days.at(-1)!;
+    readAt = Date.now();
+    settleDay(newest && !first);
+    dropGone();
+    await scanCache();
   } catch (e) {
     // con un índice ya cargado se sigue trabajando con él
     if (!state.manifest) state.manifestFailed = true;
     console.warn(e);
   }
   invalidate();
+}
+
+/** Lleva el día elegido a uno publicado, avisando si el que se pedía ya no está. */
+function settleDay(follow = false): void {
+  const days = state.manifest?.days;
+  if (!days) return;
+  const last = days.at(-1)!;
+  if (!days.includes(state.day)) {
+    if (state.day && !follow) state.lostDay = state.day;
+    state.day = last;
+  } else if (follow) state.day = last;
+}
+
+function listed(f: string): boolean {
+  const m = state.manifest;
+  if (!m) return true;
+  const refs = [...Object.values(m.layers).flatMap((d) => Object.values(d ?? {})), ...Object.values(m.eddies), m.bathy];
+  return refs.some((r) => r.f === f || r.hd?.f === f);
 }
 
 async function ground(): Promise<void> {
@@ -433,19 +515,35 @@ initTimeline();
 if (map) initMap(map);
 if (isMobile() && state.panel) state.card = false;
 
+source.reread = refresh;
+source.listed = listed;
 reload.manifest = () => void refresh();
 reload.geo = () => void ground();
 
 addEventListener('hashchange', () => {
+  state.lostDay = null;
   fromHash(location.hash);
-  if (state.manifest && !state.manifest.days.includes(state.day)) state.day = state.manifest.days.at(-1)!;
+  settleDay();
   invalidate();
 });
+/** El servidor deja guardar el índice 10 minutos: pasado ese tiempo puede haber uno nuevo. */
+const INDEX_AGE_MS = 10 * 60 * 1000;
+
 addEventListener('online', () => {
   retryAll();
   if (state.geoFailed) void ground();
-  void refresh();
+  if (state.manifestFailed || Date.now() - readAt > INDEX_AGE_MS) void refresh();
+  invalidate();
 });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (Date.now() - readAt > INDEX_AGE_MS) void refresh();
+  invalidate();
+});
+// la antigüedad de la posición avanza aunque no llegue ninguna lectura nueva
+setInterval(() => {
+  if (state.fix?.source === 'gps' && !document.hidden) invalidate();
+}, 20_000);
 addEventListener('offline', invalidate);
 addEventListener('resize', () => {
   map?.resize();

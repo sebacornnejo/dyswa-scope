@@ -179,3 +179,10 @@ describe('marcas de leyenda', () => {
     expect(t.every((k) => k.at >= 0 && k.at <= 1)).toBe(true);
   });
 });
+
+describe('posición aproximada', () => {
+  it('sin decimales de minuto', () => {
+    expect(coord([-60.2567, -45.5081], 'dmm', 'es', true)).toEqual({ lat: '45°30′ S', lon: '60°15′ O' });
+    expect(coord([-60.2567, -45.5081], 'dd', 'en', true)).toEqual({ lat: '45.51° S', lon: '60.26° W' });
+  });
+});

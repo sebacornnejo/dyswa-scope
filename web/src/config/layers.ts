@@ -136,8 +136,8 @@ export const layers: LayerDef[] = [
     name: { es: 'Ingreso a plataforma', en: 'Shelf intrusions' },
     hint: { es: 'Agua que hoy está en la plataforma y vino de mar abierto.', en: 'Water now on the shelf that came from the open ocean.' },
     about: {
-      es: 'Seguimos el agua 15 días hacia atrás con las corrientes. Se colorea la que hoy está a menos de 200 m de profundidad y antes estuvo del otro lado de la isobata: hace cuántos días cruzó y por dónde. Es la señal de agua de Malvinas entrando a la plataforma.',
-      en: 'We trace the water back 15 days with the currents. Coloured water is now shallower than 200 m and was earlier beyond that isobath: how many days ago it crossed, and where. It is the signature of Malvinas water entering the shelf.',
+      es: 'Seguimos el agua 15 días hacia atrás con las corrientes. Se colorea la que hoy está a menos de 200 m de profundidad y antes estuvo del otro lado de la isobata: hace cuántos días cruzó y por dónde. Es agua de mar abierto entrando a la plataforma; al sur de unos 38°S viene sobre todo de la corriente de Malvinas.',
+      en: 'We trace the water back 15 days with the currents. Coloured water is now shallower than 200 m and was earlier beyond that isobath: how many days ago it crossed, and where. It is open-ocean water entering the shelf; south of about 38°S it mostly comes from the Malvinas Current.',
     },
     source: 'SPASSO · CIMA',
     maxAge: 3,

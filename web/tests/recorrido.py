@@ -9,7 +9,11 @@ WebGL2 se simulan en el navegador, sin tocar el servidor. Sale con código 1 si 
 Necesita Playwright con Chromium.
 """
 import argparse
+import base64
 import copy
+import gzip
+import json
+import struct
 import sys
 import traceback
 
@@ -332,6 +336,286 @@ def no_webgl(browser):
     s.close('sin WebGL2')
 
 
+def colourful(page):
+    """Fracción de píxeles de color vivo en el centro del mapa: baja a casi cero sin campo, partículas ni remolinos."""
+    png = base64.b64encode(page.screenshot(clip=dict(x=420, y=200, width=520, height=360), timeout=60000)).decode()
+    return page.evaluate('''async (data) => {
+        const img = new Image();
+        img.src = 'data:image/png;base64,' + data;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const p = g.getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 0; i < p.length; i += 4) if (Math.max(p[i], p[i+1], p[i+2]) - Math.min(p[i], p[i+1], p[i+2]) > 90) n++;
+        return n / (p.length / 4);
+    }''', png)
+
+
+def short_day(day):
+    """El número del día, como aparece en los textos."""
+    return str(int(day[8:]))
+
+
+def other_day(browser, manifest):
+    days = manifest['days']
+    new, old = days[-1], days[-2]
+    names = [manifest['layers']['cur'][old]['f'], manifest['eddies'][old]['f']]
+    held, mode = [], dict(hold=True)
+
+    def handler(route):
+        if mode['hold']:
+            held.append(route)
+        else:
+            route.abort()
+
+    s = Session(browser, routes=[(f'**/{n}', handler) for n in names], expected=('ERR_FAILED', 'Failed to load resource'))
+    s.open()
+    s.welcome()
+    s.wait(2500)
+    before = colourful(s.page)
+    s.click(f'[data-day="{old}"]')
+    check('mientras baja: marca sobre el mapa', s.has('#floating', 'bajando') and short_day(new) in s.text('#stale'), s.text('#floating'))
+    check('mientras baja: se sigue viendo lo anterior', colourful(s.page) > before / 2)
+    s.shot('bajando')
+    mode['hold'] = False
+    for route in held:
+        route.abort()
+    check('si falla: aviso', s.has('#floating', 'No se pudo bajar', 30000), s.text('#floating'))
+    s.wait(2500)
+    after = colourful(s.page)
+    check('si falla: no queda el dato de otro día en el mapa', before > 0.05 and after < before / 5, (before, after))
+    check('si falla: sin marca de descarga', s.page.locator('#stale').count() == 0)
+    s.shot('dia-fallido')
+    s.close('datos de otro día')
+
+
+def stalled(browser, manifest):
+    name = manifest['layers']['cur'][manifest['days'][-1]]['f']
+    # un cuerpo que manda unos bytes y se calla, cosa que una ruta de Playwright no puede imitar
+    setup = """const real = window.fetch.bind(window);
+        window.__stalls = 0;
+        window.fetch = (input, init) => {
+          if (!String(input).endsWith(%s)) return real(input, init);
+          window.__stalls++;
+          return Promise.resolve(new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array([31, 139])); } })));
+        };""" % json.dumps(name)
+    s = Session(browser, setup=setup)
+    s.open()
+    check('cuerpo detenido: termina en aviso con reintento', s.has('#floating', 'No se pudo bajar', 90000), s.text('#floating'))
+    tries = s.page.evaluate('window.__stalls')
+    check('cuerpo detenido: tres intentos', tries == 3, tries)
+    s.close('cuerpo detenido')
+
+
+def reopen(browser):
+    block = dict(on=True)
+
+    def blockable(route):
+        route.abort() if block['on'] else route.continue_()
+
+    expected = ('ERR_FAILED', 'Failed to load resource', 'ERR_INTERNET_DISCONNECTED')
+    s = Session(browser, routes=[('**/data/manifest.json', blockable), ('**/geo/land.json', blockable)], expected=expected)
+    s.open()
+    check('sin índice ni costas: dos avisos con reintento', s.has('#floating', 'índice') and s.has('#floating', 'mapa base', 30000), s.text('#floating'))
+    block['on'] = False
+    s.click('[data-k=do-manifest]')
+    s.click('[data-k=do-geo]')
+    s.wait(2000)
+    check('reintentar al abrir', s.page.locator('#days [data-day]').count() > 0 and 'mapa base' not in s.text('#floating'), s.text('#floating'))
+    s.close('reintento al abrir')
+
+    block['on'] = True
+    s = Session(browser, routes=[('**/cur.*.bin', blockable)], expected=expected)
+    s.open()
+    s.has('#floating', 'No se pudo bajar', 30000)
+    block['on'] = False
+    s.context.set_offline(True)
+    s.wait(800)
+    s.context.set_offline(False)
+    check('al volver la conexión se reintenta solo', s.has('#legend', 'Datos del'), s.text('#legend'))
+    s.close('reintento en línea')
+
+
+LATER = 'const now = Date.now; Date.now = () => now() + %d * 60000; document.dispatchEvent(new Event("visibilitychange"))'
+
+
+def republished(browser, manifest):
+    last = manifest['days'][-1]
+    folder = last.replace('-', '')
+
+    def serve(broken):
+        reads = []
+        first = copy.deepcopy(manifest)
+        first['layers']['cur'][last]['f'] = broken
+
+        def handler(route):
+            reads.append(1)
+            route.fulfill(json=first if len(reads) == 1 else manifest)
+
+        return reads, ('**/data/manifest.json', handler)
+
+    reads, route = serve(f'{folder}/cur.0000000000.bin')
+    s = Session(browser, routes=[route], expected=('404',))
+    s.open()
+    check('404: relee el índice y baja el nombre nuevo', s.has('#legend', 'Datos del') and len(reads) == 2, (len(reads), s.text('#legend')))
+    check('404: sin avisos de falla', 'No se pudo bajar' not in s.text('#floating'), s.text('#floating'))
+    s.page.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
+    s.wait(1000)
+    check('volver a la pestaña enseguida no relee', len(reads) == 2, len(reads))
+    s.page.evaluate(LATER % 11)
+    s.wait(1500)
+    check('volver a la pestaña pasados 10 minutos relee', len(reads) == 3, len(reads))
+    s.close('versión nueva')
+
+    broken = f'{folder}/cur.1111111111.bin'
+    reads, route = serve(broken)
+    s = Session(browser, routes=[route, (f'**/{broken}', lambda r: r.abort())], expected=('ERR_FAILED', 'Failed to load resource'))
+    s.open()
+    check('archivo que no baja: aviso', s.has('#floating', 'No se pudo bajar', 30000), s.text('#floating'))
+    s.page.evaluate(LATER % 11)
+    s.wait(2000)
+    check('la falla de un archivo que ya no figura se descarta', 'No se pudo bajar' not in s.text('#floating'), s.text('#floating'))
+    s.close('fallas viejas')
+
+
+def old_position(browser):
+    for size in ('escritorio', 'chico'):
+        s = Session(browser, size, gps=False)
+        s.context.grant_permissions(['geolocation'])
+        s.context.set_geolocation(dict(latitude=-45.30833, longitude=-60.5125, accuracy=48000))
+        s.open()
+        s.welcome()
+        s.panel('boat')
+        s.click('[data-k=locate]')
+        check(f'{size}: posición imprecisa avisada', s.has('#bridge', '±48 km') and s.has('#dock', '±48 km'), s.text('#bridge'))
+        coords = s.text('.bigpos')
+        check(f'{size}: sin milésimas de minuto', ',' not in coords and '′' in coords, coords)
+        s.page.evaluate(LATER % 12)
+        s.wait()
+        check(f'{size}: antigüedad y posición vieja',
+              s.has('#bridge', 'osición vieja') and s.has('#bridge', 'ace 12 min') and s.has('#dock', 'ace 12 min'), s.text('#bridge'))
+        check(f'{size}: marcada en ámbar', 'old' in (s.page.get_attribute('#position', 'class') or ''))
+        inside = s.page.evaluate('''() => { const b = document.getElementById('bridge').getBoundingClientRect();
+            return [...document.querySelectorAll('#position > *')].every((e) => { const r = e.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; }); }''')
+        check(f'{size}: la nota entra en la barra', inside)
+        s.shot('posicion-vieja')
+        s.fits('posición vieja')
+        s.page.fill('[data-k=manual-pos]', '-45.5 -60.25')
+        s.click('[data-k=set-pos]')
+        s.page.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
+        s.wait()
+        check(f'{size}: la posición a mano no envejece', 'ace 1' not in s.text('#bridge') and 'a mano' in s.text('#bridge'), s.text('#bridge'))
+        s.close(f'{size} posición vieja')
+
+
+def follow(browser):
+    s = Session(browser)
+    s.open()
+    s.welcome()
+    s.panel('boat')
+    s.click('[data-k=locate]')
+    s.click('[data-k=follow]')
+    s.close_panels()
+    s.wait(2500)
+    check('seguir: el botón de centrar lo muestra', s.page.get_attribute('[data-k=centre]', 'aria-pressed') == 'true')
+
+    # las coordenadas bajo un píxel fijo dicen si el mapa se movió
+    def under(x=900, y=300):
+        s.page.mouse.move(x, y)
+        s.page.mouse.move(x + 1, y)
+        s.wait(500)
+        return s.text('#cursor')
+
+    s.page.mouse.move(700, 400)
+    s.page.mouse.down()
+    s.page.mouse.move(500, 300, steps=8)
+    s.page.mouse.up()
+    s.wait(1500)
+    check('arrastrar pausa el seguimiento',
+          s.page.locator('#paused').count() == 1 and s.page.get_attribute('[data-k=centre]', 'aria-pressed') == 'false', s.text('#floating'))
+    view = under()
+    s.context.set_geolocation(dict(latitude=-45.9, longitude=-59.9))
+    check('en pausa el GPS sigue', s.has('#bridge', '45°54'), s.text('#bridge'))
+    s.wait(1500)
+    check('en pausa el mapa no vuelve al barco', view != '' and under() == view, (view, under()))
+    s.shot('seguimiento-pausa')
+    s.click('[data-k=centre]')
+    s.wait(2000)
+    check('centrar reanuda', s.page.locator('#paused').count() == 0 and s.page.get_attribute('[data-k=centre]', 'aria-pressed') == 'true')
+    view = under()
+    s.context.set_geolocation(dict(latitude=-47.5, longitude=-57.5))
+    check('reanudado llega la posición', s.has('#bridge', '47°30'), s.text('#bridge'))
+    s.wait(2000)
+    check('reanudado, el mapa sigue al barco', under() != view, view)
+    s.close('seguir al barco')
+
+
+def blank_currents(browser, manifest):
+    """Corriente sin ningún dato: la ficha no puede afirmar que no entró agua."""
+    name = manifest['layers']['cur'][manifest['days'][-1]]['f']
+    raw = gzip.decompress(browser.new_context().request.get(URL + 'data/' + name).body())
+    head = 4 + struct.unpack('<I', raw[:4])[0]
+    empty = gzip.compress(raw[:head] + bytes(len(raw) - head))
+    s = Session(browser, routes=[(f'**/{name}', lambda r: r.fulfill(body=empty))])
+    s.open('#p=-45.3,-60.5')
+    s.has('#card', 'Agua de mar abierto')
+    s.wait(1500)
+    text = s.text('#card')
+    check('sin corriente la ficha dice «sin dato»', 'Agua de mar abierto sin dato' in text and 'No ingresó' not in text, text)
+    s.close('sin corriente')
+
+
+def sharing(browser):
+    s = Session(browser, gps=False)
+    s.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+    s.open()
+    s.welcome()
+    s.panel('boat')
+    s.page.fill('[data-k=manual-pos]', '45.5 60.25')
+    s.click('[data-k=set-pos]')
+    check('sin hemisferio: se muestra cómo se interpretó', s.has('#dock', 'se interpretó como') and s.has('#bridge', '45°30,000′ S'), s.text('#dock'))
+    s.shot('interpretado')
+    s.page.fill('[data-k=manual-pos]', '20 40')
+    s.click('[data-k=set-pos]')
+    check('sin hemisferio y fuera de la región: pide aclararlo', s.has('#dock', 'Falta el hemisferio'), s.text('#dock'))
+    s.close_panels()
+    s.panel('route')
+    for point in ('-45 -65', '-45 -45'):
+        s.page.fill('[data-k=route-text]', point)
+        s.click('[data-k=route-add]')
+    check('rumbo constante: por un paralelo es 090', s.has('#dock', '090°'), s.text('#dock'))
+    check('avisa que incluye la posición del barco', s.has('#dock', 'incluyen la posición actual del barco'), s.text('#dock'))
+    s.shot('compartir')
+
+    def exported():
+        s.click('[data-k=share]')
+        link = s.page.evaluate('navigator.clipboard.readText()')
+        s.click('[data-k=copy]')
+        copied = s.page.evaluate('navigator.clipboard.readText()')
+        with s.page.expect_download() as download:
+            s.click('[data-k=gpx]')
+        with open(download.value.path(), encoding='utf-8') as f:
+            return link, copied, f.read()
+
+    link, copied, gpx = exported()
+    check('con el barco: enlace, texto y GPX', '-45.5,-60.25' in link and 'Punto 3' in copied and gpx.count('<rtept') == 3, (link, copied))
+    s.click('[data-k=omit-boat]')
+    link, copied, gpx = exported()
+    check('sin el barco: enlace, texto y GPX',
+          '-45.5,-60.25' not in link and 'Punto 3' not in copied and gpx.count('<rtept') == 2 and '-45.50000' not in gpx, (link, copied))
+    check('sin el barco: el aviso se va', 'incluyen la posición actual' not in s.text('#dock'))
+    s.close('compartir')
+
+    s = Session(browser)
+    s.open('#d=2020-01-01')
+    check('enlace con un día que ya no está: aviso', s.has('#floating', 'ya no está entre los días disponibles'), s.text('#floating'))
+    s.shot('dia-fuera')
+    s.close('día fuera de la ventana')
+
+
 def run(name, fn, *extra):
     try:
         fn(*extra)
@@ -345,9 +629,12 @@ with sync_playwright() as p:
     response = browser.new_context().request.get(URL + 'data/manifest.json')
     check('manifest.json disponible', response.ok, response.status)
     parts = {f'panel-{size}-{lang[:2]}': (panels, size, lang) for size in SIZES for lang in ('es-AR', 'en-US')}
-    parts.update({'recorrido': (journey,), 'posicion': (position,), 'fallas': (failures,), 'sin-webgl': (no_webgl,)})
+    parts.update({'recorrido': (journey,), 'posicion': (position,), 'fallas': (failures,), 'sin-webgl': (no_webgl,),
+                  'reintentos': (reopen,), 'posicion-vieja': (old_position,), 'seguir': (follow,), 'compartir': (sharing,)})
     if response.ok:
-        parts['avisos'] = (notices, response.json())
+        m = response.json()
+        parts.update({'avisos': (notices, m), 'otro-dia': (other_day, m), 'detenido': (stalled, m), 'version-nueva': (republished, m),
+                      'sin-corriente': (blank_currents, m)})
     wanted = args.partes.split(',') if args.partes else list(parts)
     check('partes conocidas', set(wanted) <= set(parts), sorted(parts))
     for name in wanted:

@@ -6,7 +6,7 @@ import { Camera, MAX_ZOOM, MIN_ZOOM } from './camera';
 import { EddyFinder, eddyFeatures } from './eddies';
 import { FieldLayer } from './field';
 import { FlowLayer } from './flow';
-import { circle, clipLine, greatCircle } from './geodesy';
+import { circle, clipLine } from './geodesy';
 import { listenGestures } from './gestures';
 import { EdgeLabels, graticuleLines, stepFor } from './graticule';
 import { depthLabel, installLabels, PlaceLabels } from './labels';
@@ -129,7 +129,7 @@ export function createMap(container: HTMLElement, region: [number, number, numbe
     const { points, from } = route;
     const data = empty();
     const add = (a: LngLat, b: LngLat, kind: string) =>
-      data.features.push(feature({ type: 'LineString', coordinates: greatCircle(a, b) }, { kind }));
+      data.features.push(feature({ type: 'LineString', coordinates: [a, b] }, { kind }));
     if (from && points.length) add(from, points[0], 'from');
     for (let i = 1; i < points.length; i++) add(points[i - 1], points[i], 'leg');
     fill('route', data);

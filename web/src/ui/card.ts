@@ -2,14 +2,16 @@ import type { Eddy, Field, LngLat } from '../contract';
 import { layerById } from '../config/layers';
 import { inverse, sample } from '../data/codec';
 import { dayLabel, dict, size } from '../i18n';
-import { initialBearing, metres, toIsobath } from '../nav/geodesy';
+import { metres, rhumbBearing, rhumbMetres, toIsobath } from '../nav/geodesy';
 import { bearing, compass, coord, depth, distance, layerValue, speed } from '../nav/units';
 import { addPoint, goTo, openPanel } from './actions';
 import { eddies, failed, failures, fetchField, field, have } from './data';
 import { h } from './dom';
+import { fixInfo } from './fix';
 import { bathyName, eddiesName, inRegion, layerName, pickEddies, pickFor, world } from './model';
 import { invalidate, state } from './state';
 
+/** pedidos hechos con el botón, por capa y día: el nombre del archivo puede cambiar al republicar */
 const wanted = new Set<string>();
 
 export interface Read {
@@ -26,7 +28,7 @@ export function read(id: string, fetch: boolean): Read {
   if (!p) return { status: 'none' };
   const older = p.lag ? p.day : undefined;
   if (failed(p.ref.f)) return { status: 'failed', older };
-  if (!fetch && !have(p.ref) && !wanted.has(p.ref.f)) return { status: 'absent', older };
+  if (!fetch && !have(p.ref) && !wanted.has(`${id}:${p.day}`)) return { status: 'absent', older };
   const f = field(p.ref, layerName(l, p.day));
   return f ? { status: 'ok', field: f, older } : { status: 'loading', older };
 }
@@ -92,6 +94,7 @@ function eddyRows(p: LngLat): Node[] {
   if (!day.eddies.length) return [row(t.eddy, [t.noEddies], older)];
 
   const far = (e: Eddy) => metres(p, [e.lon, e.lat]);
+  const steer = (e: Eddy) => rhumbMetres(p, [e.lon, e.lat]);
   const within = day.eddies.find((e) => inside(p, e.ring));
   const main = within ?? day.eddies.reduce((a, b) => (far(b) < far(a) ? b : a));
   const chosen = day.eddies.find((e) => e.id === state.eddy && e !== main);
@@ -99,8 +102,8 @@ function eddyRows(p: LngLat): Node[] {
   const block = (title: string, e: Eddy) => {
     const at: LngLat = [e.lon, e.lat];
     const km = (m: number) => Object.values(distance(m, state.units.dist, state.lang)).join(' ');
-    const brg = initialBearing(p, at);
-    const where = e === within ? '' : t.isoAt(km(far(e)), bearing(brg), compass(brg, state.lang));
+    const brg = rhumbBearing(p, at);
+    const where = e === within ? '' : t.isoAt(km(steer(e)), bearing(brg), compass(brg, state.lang));
     const kind = e.p === 1 ? t.anticyclonic : t.cyclonic;
     const note = [t.eddyInfo(km(e.rad * 1000), String(e.days), e.full), t.eddyState[e.state], where].filter(Boolean).join(' · ');
     return [
@@ -143,7 +146,7 @@ function heavyRows(p: LngLat): Node[] {
             for (const m of missing) {
               const l = layerById(m.id)!;
               const pk = pickFor(l, l.variants[0])!;
-              wanted.add(pk.ref.f);
+              wanted.add(`${m.id}:${pk.day}`);
               void fetchField(pk.ref, layerName(l, pk.day));
             }
             invalidate();
@@ -163,13 +166,15 @@ export function cardTitle(boat: boolean): string {
 
 export function cardBody(p: LngLat, boat: boolean): Node[] {
   const t = dict(state.lang);
-  const c = coord(p, state.units.coord, state.lang);
-  const out: Node[] = [h('p', { class: 'coords' }, h('span', {}, c.lat), ' ', h('span', {}, c.lon))];
+  const info = boat && state.fix ? fixInfo(state.fix) : null;
+  const c = coord(p, state.units.coord, state.lang, info?.coarse);
+  const out: Node[] = [h('p', { class: info?.old ? 'coords old' : 'coords' }, h('span', {}, c.lat), ' ', h('span', {}, c.lon))];
+  if (info?.note) out.push(h('p', { class: info.old || info.coarse ? 'warn' : 'note' }, info.note));
 
   if (!boat && state.fix) {
     const from: LngLat = [state.fix.lon, state.fix.lat];
-    const d = distance(metres(from, p), state.units.dist, state.lang);
-    out.push(h('p', { class: 'note' }, t.card.from(`${d.value} ${d.unit}`, bearing(initialBearing(from, p)))));
+    const d = distance(rhumbMetres(from, p), state.units.dist, state.lang);
+    out.push(h('p', { class: 'note' }, t.card.from(`${d.value} ${d.unit}`, bearing(rhumbBearing(from, p)))));
   }
   if (!boat) {
     out.push(
@@ -217,6 +222,8 @@ export function cardBody(p: LngLat, boat: boolean): Node[] {
 
     const intr = read('intr', true);
     if (z.value !== null && z.value > 200) rows.push(row(t.card.intr, [t.card.offShelf]));
+    // sin corriente en el punto no se pudo seguir el agua: eso no es «no ingresó»
+    else if (cur.status !== 'ok') rows.push(row(t.card.intr, status(cur.status), intr.older));
     else if (intr.field) {
       const age = nearest(intr.field, 't', p);
       const lat = nearest(intr.field, 'lat', p);
@@ -231,8 +238,9 @@ export function cardBody(p: LngLat, boat: boolean): Node[] {
   if (world.geo) {
     const iso = toIsobath(p, world.geo.isobaths, 200);
     if (iso) {
-      const d = distance(iso.metres, state.units.dist, state.lang);
-      rows.push(row(t.card.iso, big(d), undefined, `${bearing(iso.bearing)} ${compass(iso.bearing, state.lang)}`));
+      const d = distance(rhumbMetres(p, iso.at), state.units.dist, state.lang);
+      const brg = rhumbBearing(p, iso.at);
+      rows.push(row(t.card.iso, big(d), undefined, `${bearing(brg)} ${compass(brg, state.lang)}`));
     }
   }
   rows.push(...eddyRows(p));

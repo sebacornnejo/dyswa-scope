@@ -56,6 +56,7 @@ export function setLayer(id: string, variant?: string): void {
 export function setDay(day: string): void {
   if (day === state.day || !state.manifest?.days.includes(day)) return;
   state.day = day;
+  state.lostDay = null;
   // los nombres de los remolinos valen solo para su día
   state.eddy = null;
   invalidate();
@@ -90,6 +91,7 @@ export function undoRoute(): void {
 }
 
 export function goTo(p: LngLat): void {
+  state.routeAssumed = null;
   state.fromVessel = true;
   state.held = null;
   editRoute([p]);
@@ -135,6 +137,7 @@ export function locate(): void {
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       state.locating = false;
+      state.followPaused = false;
       setFix(take(pos));
       hooks.fly([pos.coords.longitude, pos.coords.latitude]);
     },
@@ -151,6 +154,7 @@ export function setFollow(on: boolean): void {
   if (watch !== null) navigator.geolocation.clearWatch(watch);
   watch = null;
   state.follow = on && 'geolocation' in navigator;
+  state.followPaused = false;
   if (state.follow) {
     state.gpsError = null;
     watch = navigator.geolocation.watchPosition(
@@ -166,6 +170,11 @@ export function setFollow(on: boolean): void {
       options,
     );
   }
+  invalidate();
+}
+
+export function resumeFollow(): void {
+  state.followPaused = false;
   invalidate();
 }
 
