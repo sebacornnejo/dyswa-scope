@@ -1,0 +1,145 @@
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  font-family: 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
+}
+
+.map-overlay [hidden] {
+  display: none;
+}
+
+.map-edges span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 16px;
+  padding: 0 4px;
+  color: #aeb0c4;
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.map-edges .is-inside {
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.map-vessel,
+.map-pin,
+.map-waypoint {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.map-vessel svg {
+  display: block;
+  margin: -20px;
+  overflow: visible;
+  fill: #ffffff;
+  stroke: #000000;
+  stroke-width: 2.5;
+  stroke-linejoin: miter;
+}
+
+.map-vessel .mark {
+  fill: none;
+  stroke: #5700ff;
+  stroke-width: 2.4;
+}
+
+.map-pin svg {
+  display: block;
+  margin: -16px;
+  fill: #ffffff;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.map-pin .edge {
+  stroke: #000000;
+  stroke-width: 5;
+}
+
+.map-pin rect {
+  stroke: #000000;
+  stroke-width: 1.5;
+}
+
+.map-waypoint {
+  width: 44px;
+  height: 44px;
+  margin: -22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.map-waypoint[hidden] {
+  display: none;
+}
+
+.map-waypoint span {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  color: #a8ff00;
+  background: #000000;
+  outline: 2px solid #a8ff00;
+  outline-offset: -2px;
+  font: 700 13px / 24px 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
+  text-align: center;
+}
+
+.map-waypoint.is-selected {
+  z-index: 1;
+}
+
+.map-waypoint.is-selected span,
+.map-waypoint.is-dragging span {
+  min-width: 28px;
+  height: 28px;
+  line-height: 28px;
+  color: #000000;
+  background: #a8ff00;
+  outline-color: #000000;
+}
+
+.map-waypoint.is-dragging {
+  z-index: 2;
+  cursor: grabbing;
+}
+
+.map-waypoint:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+}
+
+.maplibregl-canvas:focus-visible {
+  outline: 2px solid #a8ff00;
+  outline-offset: -2px;
+}
+
+.maplibregl-canvas-container.maplibregl-interactive {
+  cursor: crosshair;
+}
+
+.maplibregl-canvas-container.maplibregl-interactive:active {
+  cursor: grabbing;
+}
+
+.maplibregl-canvas-container.is-over-eddy {
+  cursor: pointer;
+}

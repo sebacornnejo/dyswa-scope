@@ -1,0 +1,32 @@
+name: Frescura de los datos
+
+# Vigila la web desde afuera del servidor. Si los datos envejecen, este trabajo falla
+# y GitHub le avisa por correo a quien mantiene el repositorio.
+on:
+  schedule:
+    - cron: '17 13 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Edad del manifiesto y archivos del último día
+        run: |
+          python3 - <<'PY'
+          import datetime as D, json, sys, urllib.request as u
+          web = 'https://sebacornnejo.github.io/spasso-remoto/data/'
+          m = json.load(u.urlopen(web + 'manifest.json', timeout=60))
+          edad = (D.datetime.now(D.timezone.utc) - D.datetime.fromisoformat(m['generated'].replace('Z', '+00:00'))).total_seconds() / 3600
+          dia = m['days'][-1]
+          print(f'Última corrida hace {edad:.0f} h; último día {dia}; avisos: {[a["id"] for a in m["notices"]]}')
+          f = m['layers']['cur'][dia]
+          peso = len(u.urlopen(web + f['f'], timeout=60).read())
+          if peso != f['b']:
+              sys.exit(f'Corrientes del {dia}: {peso} bytes, se esperaban {f["b"]}')
+          if edad > 36:
+              sys.exit('Los datos tienen más de 36 horas: revisar el servidor')
+          PY
