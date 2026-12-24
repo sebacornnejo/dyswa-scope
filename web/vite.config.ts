@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import { devData } from './dev-data';
 
-// Rutas relativas: la app vive en /spasso-remoto/ y también debe abrir en un servidor local.
+// Rutas relativas: la app vive en una subcarpeta y también debe abrir en un servidor local.
 export default defineConfig({
   base: './',
   plugins: [devData(process.env.DATOS ?? resolve(__dirname, '../almacen/data'))],

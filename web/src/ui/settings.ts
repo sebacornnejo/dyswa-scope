@@ -1,8 +1,10 @@
+import { sources, type SourceId } from '../config/sources';
 import { dict, size } from '../i18n';
 import type { Units } from '../nav/units';
 import { openPanel } from './actions';
 import { used } from './data';
 import { h } from './dom';
+import { sourceLink } from './sources';
 import { invalidate, save, state } from './state';
 
 const CHOICES: { [K in keyof Units]: Units[K][] } = {
@@ -46,7 +48,9 @@ export function aboutPanel(): Node[] {
     h('p', {}, t.what),
     h('p', { class: 'warn' }, t.warning),
     h('h3', {}, t.sourcesTitle),
-    h('ul', { class: 'sources' }, ...t.sources.map((s) => h('li', {}, s))),
+    h('ul', { class: 'sources' }, ...Object.entries(sources).map(([id, s]) => h('li', {}, sourceLink(id as SourceId), `: ${s.what[state.lang]}`))),
+    h('h3', {}, t.thanksTitle),
+    h('p', { class: 'thanks' }, t.thanks),
     h('h3', {}, t.who),
     // cuando esté el logo: reemplazar el texto 'SOPHyA' por un <img> con alt "SOPHyA"
     h('p', {}, h('a', { class: 'sophya', href: 'https://www.cima.fcen.uba.ar/sophya/', target: '_blank', rel: 'noopener' }, 'SOPHyA')),

@@ -21,7 +21,7 @@ const satellite = (id: 'pace' | 'viirs' | 'olci', name: string, sensor: string, 
   name: { es: name, en: name },
   hint: { es: `Clorofila vista por ${sensor}. Las nubes dejan huecos.`, en: `Chlorophyll seen by ${sensor}. Clouds leave gaps.` },
   about: { es, en },
-  source: 'NASA Ocean Biology Processing Group',
+  source: ['nasa'],
   maxAge: 3,
   variants: [
     chlorophyll('d3', `${id}3` as DataId, '3 días', '3 days'),
@@ -39,7 +39,7 @@ export const layers: LayerDef[] = [
       es: 'Corriente geostrófica calculada con la altura del mar que miden los satélites. No incluye marea, viento ni oleaje: cerca de la costa y sobre la plataforma la corriente real puede ser muy distinta.',
       en: 'Geostrophic current derived from satellite sea level. It leaves out tides, wind and waves: near the coast and over the shelf the real current can be very different.',
     },
-    source: 'Copernicus Marine · DUACS',
+    source: ['duacs', 'mdt'],
     maxAge: 3,
     variants: [
       {
@@ -57,7 +57,7 @@ export const layers: LayerDef[] = [
       es: 'Topografía dinámica absoluta de los altímetros. La topografía media es la CNES-CLS18, porque la que trae el producto tiene un escalón artificial sobre la plataforma cerca de 40°S 58°O.',
       en: 'Absolute dynamic topography from altimeters. The mean topography is CNES-CLS18, because the one shipped with the product has an artificial step on the shelf near 40°S 58°W.',
     },
-    source: 'Copernicus Marine · DUACS + CNES-CLS18',
+    source: ['duacs', 'mdt'],
     maxAge: 3,
     variants: [
       {
@@ -75,7 +75,7 @@ export const layers: LayerDef[] = [
       es: 'Análisis diario OSTIA, que combina satélites y mediciones en el mar. Donde hubo nubes el valor es una estimación.',
       en: 'Daily OSTIA analysis, combining satellites and measurements at sea. Under clouds the value is an estimate.',
     },
-    source: 'Copernicus Marine · OSTIA (Met Office)',
+    source: ['ostia'],
     maxAge: 4,
     variants: [
       {
@@ -93,7 +93,7 @@ export const layers: LayerDef[] = [
       es: 'Combina satélites y mediciones en el mar con resolución baja. Se publica con cerca de una semana de atraso.',
       en: 'Combines satellites and measurements at sea at coarse resolution. It is published about a week late.',
     },
-    source: 'Copernicus Marine · Multiobs',
+    source: ['multiobs'],
     maxAge: 12,
     variants: [
       {
@@ -111,7 +111,7 @@ export const layers: LayerDef[] = [
       es: 'Combina varios satélites y rellena las nubes con un método estadístico. Para ver solo lo medido, usá las capas satelitales.',
       en: 'Merges several satellites and fills clouds statistically. To see only what was measured, use the satellite layers.',
     },
-    source: 'Copernicus Marine · GlobColour',
+    source: ['globcolour'],
     maxAge: 4,
     variants: [chlorophyll('chl', 'chl', 'Clorofila', 'Chlorophyll')],
   },
@@ -139,7 +139,8 @@ export const layers: LayerDef[] = [
       es: 'Seguimos el agua 15 días hacia atrás con las corrientes. Se colorea la que hoy está a menos de 200 m de profundidad y antes estuvo del otro lado de la isobata: hace cuántos días cruzó y por dónde. Es agua de mar abierto entrando a la plataforma; al sur de unos 38°S viene sobre todo de la corriente de Malvinas.',
       en: 'We trace the water back 15 days with the currents. Coloured water is now shallower than 200 m and was earlier beyond that isobath: how many days ago it crossed, and where. It is open-ocean water entering the shelf; south of about 38°S it mostly comes from the Malvinas Current.',
     },
-    source: 'SPASSO · CIMA',
+    source: ['duacs', 'mdt'],
+    tool: 'spasso',
     maxAge: 3,
     variants: [
       {
@@ -165,7 +166,8 @@ export const layers: LayerDef[] = [
       es: 'Diferencia entre la posición de hoy y la de hace 15 días. Norte–sur: positivo si el agua avanzó hacia el norte. Este–oeste: positivo si avanzó hacia el este. Los bordes nítidos marcan aguas de origen distinto.',
       en: 'Difference between today’s position and the one 15 days ago. North–south: positive if the water moved north. East–west: positive if it moved east. Sharp edges separate waters of different origin.',
     },
-    source: 'SPASSO · CIMA',
+    source: ['duacs', 'mdt'],
+    tool: 'spasso',
     maxAge: 3,
     variants: [
       {
@@ -187,7 +189,8 @@ export const layers: LayerDef[] = [
       es: 'Exponente de Lyapunov a 15 días (FTLE). Las crestas marcan dónde convergen aguas que estaban separadas: suelen coincidir con frentes y filamentos.',
       en: '15-day Lyapunov exponent (FTLE). Ridges show where once-separate waters converge: they often match fronts and filaments.',
     },
-    source: 'SPASSO · CIMA',
+    source: ['duacs', 'mdt'],
+    tool: 'spasso',
     maxAge: 3,
     variants: [
       {
@@ -205,7 +208,8 @@ export const layers: LayerDef[] = [
       es: 'Días seguidos, hacia atrás, en que el agua se mantuvo en una zona dominada por la rotación. Los núcleos altos son remolinos que retienen agua.',
       en: 'Consecutive days, going back, that the water stayed where rotation dominates. High cores are eddies holding their water.',
     },
-    source: 'SPASSO · CIMA',
+    source: ['duacs', 'mdt'],
+    tool: 'spasso',
     maxAge: 3,
     variants: [
       {
@@ -223,7 +227,8 @@ export const layers: LayerDef[] = [
       es: 'Parámetro de Okubo-Weiss. Negativo en el centro de los remolinos, positivo en los bordes y frentes.',
       en: 'Okubo-Weiss parameter. Negative in eddy cores, positive along edges and fronts.',
     },
-    source: 'SPASSO · CIMA',
+    source: ['duacs', 'mdt'],
+    tool: 'spasso',
     maxAge: 3,
     variants: [
       {
@@ -238,10 +243,11 @@ export const layers: LayerDef[] = [
     name: { es: 'Energía', en: 'Energy' },
     hint: { es: 'Dónde está la corriente más intensa.', en: 'Where the flow is most energetic.' },
     about: {
-      es: 'Suma de los cuadrados de las dos componentes de la corriente, como la calcula SPASSO.',
-      en: 'Sum of the squares of both current components, as computed by SPASSO.',
+      es: 'Suma de los cuadrados de las dos componentes de la corriente.',
+      en: 'Sum of the squares of both current components.',
     },
-    source: 'SPASSO · CIMA',
+    source: ['duacs', 'mdt'],
+    tool: 'spasso',
     maxAge: 3,
     variants: [
       {
@@ -259,7 +265,7 @@ export const layers: LayerDef[] = [
       es: 'Grilla GEBCO 2026 reducida a unos 5 km. No muestra bajos, restingas ni peligros: para navegar usá la carta náutica oficial.',
       en: 'GEBCO 2026 grid reduced to about 5 km. It does not show shoals, reefs or hazards: use the official nautical chart to navigate.',
     },
-    source: 'GEBCO 2026',
+    source: ['gebco'],
     maxAge: 0,
     variants: [
       {

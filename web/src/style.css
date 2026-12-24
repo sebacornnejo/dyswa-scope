@@ -172,6 +172,8 @@ input::placeholder { color: #8b8b98; }
 .notices .notice { flex-wrap: wrap; }
 .sources li { font-size: 12px; padding: 2px 0 2px 2ch; text-indent: -2ch; }
 .sources li::before { content: '> '; color: var(--lime); }
+.sources a { text-indent: 0; }
+.thanks { font-size: 12px; }
 .pbody a.sophya { min-height: 44px; font-size: 24px; font-weight: 700; }
 .pbody a { display: inline-block; padding: 4px 0; }
 

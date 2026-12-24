@@ -17,7 +17,7 @@ function download(points: LngLat[]): void {
   const pts = points
     .map((p, i) => `    <rtept lat="${p[1].toFixed(5)}" lon="${p[0].toFixed(5)}"><name>${esc(t.point(i + 1))}</name></rtept>`)
     .join('\n');
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="SPASSO remoto" xmlns="http://www.topografix.com/GPX/1/1">\n  <rte>\n    <name>SPASSO remoto</name>\n${pts}\n  </rte>\n</gpx>\n`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="dySWA Scope" xmlns="http://www.topografix.com/GPX/1/1">\n  <rte>\n    <name>dySWA Scope</name>\n${pts}\n  </rte>\n</gpx>\n`;
   const url = URL.createObjectURL(new Blob([xml], { type: 'application/gpx+xml' }));
   h('a', { href: url, download: `ruta-${new Date().toISOString().slice(0, 10)}.gpx` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);

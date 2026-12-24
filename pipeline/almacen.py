@@ -7,7 +7,7 @@ Varios procesos pueden agregar a la vez: el índice se modifica con candado y se
 import contextlib, datetime as D, fcntl, gzip, hashlib, json, os
 import codec
 
-RAIZ = os.path.abspath(os.environ.get('SPASSO_REMOTO_ALMACEN') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'almacen'))
+RAIZ = os.path.abspath(os.environ.get('DYSWA_ALMACEN') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'almacen'))
 DATA, INDICE = os.path.join(RAIZ, 'data'), os.path.join(RAIZ, 'indice.json')
 
 def leer():

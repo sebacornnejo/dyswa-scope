@@ -1,8 +1,8 @@
 import type { Dict } from './es';
 
 export const en: Dict = {
-  title: 'SPASSO remoto · The Southwestern Atlantic, day by day',
-  brand: 'SPASSO remoto',
+  title: 'dySWA Scope · The Southwestern Atlantic, day by day',
+  brand: 'dySWA Scope',
   mapLabel: 'Map',
 
   nav: { layers: 'Layers', route: 'Route', boat: 'Boat', notices: 'Notices', units: 'Units', about: 'About', point: 'Readout' },
@@ -76,6 +76,8 @@ export const en: Dict = {
     detailOn: 'Showing more detail',
     about: 'About this layer',
     source: 'Source',
+    tool: 'Computed by us with',
+    eddiesTool: 'Eddies detected with',
     noData: 'no data for this day',
     overlays: 'On the map',
     particles: 'Current particles',
@@ -230,16 +232,8 @@ export const en: Dict = {
     what: 'Ocean fields of the Southwestern Atlantic, computed every day on a university server, to look at on board or ashore. They are observations of past days.',
     warning: 'Does not replace the nautical chart or notices to mariners.',
     sourcesTitle: 'Where the data comes from',
-    sources: [
-      'Copernicus Marine Service: currents, sea level, temperature, salinity and chlorophyll',
-      'NASA OB.DAAC: satellite chlorophyll',
-      'GEBCO 2026: depth',
-      'GSHHG: coastline',
-      'CNES-CLS18: mean dynamic topography',
-      'py-eddy-tracker: eddy detection',
-      'SPASSO, by OceanCruises: transport calculations',
-      'MapLibre: map drawing',
-    ],
+    thanksTitle: 'Thanks',
+    thanks: 'Thanks to the SPASSO and py-eddy-tracker teams, who share their code. dySWA Scope is an independent project: it is not a product of theirs or of the data providers, and any errors are ours. Generated using E.U. Copernicus Marine Service Information.',
     who: 'Who',
     sophya: 'SOPHyA group at CIMA',
     and: 'and Anarcomedia.',

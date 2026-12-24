@@ -1,8 +1,8 @@
-# SPASSO remoto
+# dySWA Scope
 
-Explorador web del Atlántico Sudoccidental (71–42°W, 59–32,8°S) para mirar desde el barco los campos que calcula
-[SPASSO](https://github.com/OceanCruises/SPASSO) cada día: corrientes, temperatura, clorofila, remolinos e ingreso de agua
-de Malvinas a la plataforma. Está en <https://sebacornnejo.github.io/spasso-remoto/>.
+Explorador web del Atlántico Sudoccidental (71–42°W, 59–32,8°S) para mirar desde el barco cómo cambia el mar
+cada día: corrientes, temperatura, clorofila, remolinos e ingreso de agua de Malvinas a la plataforma. El nombre viene de
+*dynamic Southwestern Atlantic*. Está en <https://sebacornnejo.github.io/spasso-remoto/>.
 
 No reemplaza la carta náutica ni los avisos a los navegantes.
 
@@ -61,9 +61,16 @@ Para publicar una versión nueva de la app: copiar `web/dist/` a `app/` y correr
 
 ## Datos y agradecimientos
 
-- E.U. Copernicus Marine Service Information: altimetría DUACS, OSTIA, Multiobs y GlobColour.
-- NASA Ocean Biology Processing Group: PACE/OCI, VIIRS y Sentinel-3/OLCI.
-- GEBCO Compilation Group (2026), grilla GEBCO 2026. Costa: GSHHG. Topografía media: CNES-CLS18.
-- Remolinos: [py-eddy-tracker](https://github.com/AntSimi/py-eddy-tracker), con los criterios de Pegliasco et al. (2022).
+- Generado con información del E.U. Copernicus Marine Service: [altimetría DUACS](https://doi.org/10.48670/moi-00149),
+  [OSTIA](https://doi.org/10.48670/moi-00165), [Multiobs](https://doi.org/10.48670/moi-00051) y [GlobColour](https://doi.org/10.48670/moi-00279).
+- [NASA OB.DAAC](https://www.earthdata.nasa.gov/centers/ob-daac), Ocean Biology Processing Group: PACE/OCI, VIIRS y Sentinel-3/OLCI.
+- GEBCO Compilation Group (2026), [grilla GEBCO 2026](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). Costa:
+  [GSHHG](https://www.soest.hawaii.edu/pwessel/gshhg/). Topografía media: [CNES-CLS18](https://www.aviso.altimetry.fr/en/data/products/auxiliary-products/mdt.html).
+- Transporte: módulos de [SPASSO](https://github.com/OceanCruises/SPASSO), de OceanCruises (licencia MIT), que se usan desde el
+  servidor y no se redistribuyen acá.
+- Remolinos: [py-eddy-tracker](https://py-eddy-tracker.readthedocs.io/en/stable/), con los criterios de Pegliasco et al. (2022).
+
+Gracias a los equipos de SPASSO y py-eddy-tracker, que comparten su código. dySWA Scope es un proyecto independiente: no es un
+producto de ellos ni de quienes proveen los datos, y sus errores son nuestros.
 
 Hecho por Anarcomedia y el grupo [SOPHyA](https://www.cima.fcen.uba.ar/sophya/) del CIMA (UBA–CONICET).

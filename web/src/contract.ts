@@ -2,6 +2,7 @@
  * Contrato entre el servidor de cálculo, los datos publicados y los módulos de la app.
  * Cualquier cambio acá obliga a revisar pipeline/codec.py y pipeline/publicar.py.
  */
+import type { SourceId } from './config/sources';
 
 export type LngLat = [lon: number, lat: number];
 export type Lang = 'es' | 'en';
@@ -175,7 +176,9 @@ export interface LayerDef {
   hint: Text;
   /** explicación más larga, en la ficha de la capa */
   about: Text;
-  source: string;
+  source: SourceId[];
+  /** la calculamos nosotros con esta herramienta */
+  tool?: SourceId;
   variants: Variant[];
   /** días de atraso tolerados al buscar el dato más cercano hacia atrás */
   maxAge: number;

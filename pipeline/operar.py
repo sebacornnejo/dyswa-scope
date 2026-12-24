@@ -104,7 +104,7 @@ def propios(ult, dias, procesos):
     i = almacen.leer()
     for clave, que, capas, tiene in (('calculo', 'campos', PROPIAS, i['capas'].get('cur', {})), ('remolinos', 'remolinos', ['eddies'], i['remolinos'])):
         if any(que in v for v in res.values()): fallas.append(f'cálculo de {que}')
-        if que in res.get(ult, []) or ult not in tiene: almacen.avisar(clave, 'compute', capas, 'warn', 'SPASSO · CIMA', max(tiene, default=None))
+        if que in res.get(ult, []) or ult not in tiene: almacen.avisar(clave, 'compute', capas, 'warn', 'CIMA', max(tiene, default=None))
         else: almacen.avisar(clave)
 
 def producto(capa, dias):

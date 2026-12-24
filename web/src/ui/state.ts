@@ -8,7 +8,7 @@ export type Overlay = 'particles' | 'eddies' | 'isobaths' | 'places' | 'graticul
 export type ParseError = 'empty' | 'format' | 'range' | 'hemisphere';
 export type GpsError = 'denied' | 'timeout' | 'unavailable' | 'unsupported';
 
-const PREFS = 'spasso-prefs';
+const PREFS = 'dyswa-prefs';
 
 interface Prefs {
   lang?: Lang;

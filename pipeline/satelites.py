@@ -16,11 +16,11 @@ from scipy.ndimage import convolve
 import almacen, codec
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-TRABAJO = os.path.abspath(os.environ.get('SPASSO_REMOTO_SAT') or os.path.join(AQUI, '..', 'trabajo', 'sat'))
-GEBCO = os.environ.get('SPASSO_REMOTO_GEBCO') or os.path.join(AQUI, '..', '..', 'SPASSO_SWA', 'Data', 'BATHY', 'GEBCO_2026_ATLSO.nc')
-CMR = os.environ.get('SPASSO_REMOTO_CMR') or 'https://cmr.earthdata.nasa.gov/search/granules.json'
+TRABAJO = os.path.abspath(os.environ.get('DYSWA_SAT') or os.path.join(AQUI, '..', 'trabajo', 'sat'))
+GEBCO = os.environ.get('DYSWA_GEBCO') or os.path.join(AQUI, '..', '..', 'SPASSO_SWA', 'Data', 'BATHY', 'GEBCO_2026_ATLSO.nc')
+CMR = os.environ.get('DYSWA_CMR') or 'https://cmr.earthdata.nasa.gov/search/granules.json'
 ORIGEN = 'https://obdaac-tea.earthdatacloud.nasa.gov/'
-SERVIDOR = os.environ.get('SPASSO_REMOTO_OBDAAC') or ORIGEN            # solo para probar fallas de red
+SERVIDOR = os.environ.get('DYSWA_OBDAAC') or ORIGEN            # solo para probar fallas de red
 
 SENSORES = dict(
     pace=('PACE', ['PACE_OCI_L2_BGC_NRT']),

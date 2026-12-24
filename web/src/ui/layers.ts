@@ -5,6 +5,7 @@ import { setLayer } from './actions';
 import { weight } from './data';
 import { h } from './dom';
 import { pickFor, variantOf } from './model';
+import { sourceLink } from './sources';
 import { invalidate, save, state, type Overlay } from './state';
 
 const GROUPS = ['now', 'satellite', 'transport', 'eddies', 'bottom'] as const;
@@ -50,7 +51,8 @@ function detail(l: LayerDef): Node {
     { class: 'about', open: aboutOpen === l.id, ontoggle: (e: Event) => (aboutOpen = (e.target as HTMLDetailsElement).open ? l.id : '') },
     h('summary', { 'data-k': 'about-layer' }, t.about),
     h('p', {}, l.about[state.lang]),
-    h('p', { class: 'note' }, `${t.source}: ${l.source}`),
+    h('p', { class: 'note' }, `${t.source}: `, ...l.source.flatMap((id, i) => [i ? ' + ' : '', sourceLink(id)])),
+    l.tool ? h('p', { class: 'note' }, `${t.tool} `, sourceLink(l.tool)) : null,
   );
   parts.push(box);
   return h('div', { class: 'detail' }, ...parts);
@@ -103,5 +105,6 @@ export function layersPanel(): Node[] {
       overlay('places', t.places),
       overlay('graticule', t.graticule),
     ),
+    h('p', { class: 'note' }, `${t.eddiesTool} `, sourceLink('eddytracker')),
   ];
 }

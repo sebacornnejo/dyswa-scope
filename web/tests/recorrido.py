@@ -149,6 +149,53 @@ def panels(browser, size, lang):
     s.close(tag)
 
 
+LINKS = {
+    'duacs': 'https://doi.org/10.48670/moi-00149', 'ostia': 'https://doi.org/10.48670/moi-00165',
+    'multiobs': 'https://doi.org/10.48670/moi-00051', 'globcolour': 'https://doi.org/10.48670/moi-00279',
+    'nasa': 'https://www.earthdata.nasa.gov/centers/ob-daac',
+    'mdt': 'https://www.aviso.altimetry.fr/en/data/products/auxiliary-products/mdt.html',
+    'gebco': 'https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa', 'gshhg': 'https://www.soest.hawaii.edu/pwessel/gshhg/',
+    'spasso': 'https://github.com/OceanCruises/SPASSO', 'eddytracker': 'https://py-eddy-tracker.readthedocs.io/en/stable/',
+    'maplibre': 'https://maplibre.org/'}
+
+
+def credits(browser):
+    """El nombre propio, y cada fuente y herramienta con su enlace."""
+    for size, lang in (('escritorio', 'es-AR'), ('chico', 'en-US')):
+        s = Session(browser, size, lang)
+        s.open()
+        s.welcome()
+        page = s.page
+        tag = f'{size} {lang[:2]}'
+        check(f'{tag}: título', page.title().startswith('dySWA Scope · '), page.title())
+        names = page.evaluate("[document.querySelector('h1').textContent, document.querySelector('#brand').textContent]")
+        check(f'{tag}: marca', names[0] == 'dySWA Scope' and 'dySWA' in names[1] and 'SPASSO' not in ''.join(names), names)
+        s.panel('about')
+        read = "e => Object.fromEntries(e.map(a => [a.dataset.source, a.href]))"
+        check(f'{tag}: todas las fuentes enlazadas', page.eval_on_selector_all('.sources a[data-source]', read) == LINKS)
+        safe = page.eval_on_selector_all('.sources a', "e => e.every(a => a.target === '_blank' && a.rel === 'noopener')")
+        check(f'{tag}: se abren aparte', safe)
+        for name in ('spasso', 'eddytracker'):
+            page.context.route('https://**/*', lambda r: r.fulfill(body='ok') if URL not in r.request.url else r.continue_())
+            with page.expect_popup() as popup:
+                page.click(f'.sources a[data-source={name}]')
+            check(f'{tag}: se puede pinchar {name}', popup.value.url == LINKS[name], popup.value.url)
+            popup.value.close()
+        check(f'{tag}: agradecimiento', s.has('.thanks', 'SPASSO') and s.has('.thanks', 'py-eddy-tracker'))
+        s.shot('creditos')
+        s.fits('créditos')
+        s.close_panels()
+        s.panel('layers')
+        s.click('[data-k=layer-intr]')
+        s.click('[data-k=about-layer]')
+        check(f'{tag}: la capa calculada enlaza datos y herramienta',
+              page.eval_on_selector_all('.detail a[data-source]', 'e => e.map(a => a.dataset.source)') == ['duacs', 'mdt', 'spasso'])
+        check(f'{tag}: remolinos enlazados', page.get_attribute('#dock .pbody > .note a', 'href') == LINKS['eddytracker'])
+        s.shot('capa-fuentes')
+        s.fits('fuentes de la capa')
+        s.close(f'{tag} créditos')
+
+
 def journey(browser):
     s = Session(browser, gps=False)
     s.context.grant_permissions(['clipboard-read', 'clipboard-write'])
@@ -199,7 +246,8 @@ def journey(browser):
     with page.expect_download() as download:
         s.click('[data-k=gpx]')
     with open(download.value.path(), encoding='utf-8') as f:
-        check('exportar GPX', f.read().count('<rtept') == 3)
+        gpx = f.read()
+        check('exportar GPX', gpx.count('<rtept') == 3 and 'dySWA Scope' in gpx and 'SPASSO' not in gpx)
     s.click('[data-k=share]')
     link = page.evaluate('navigator.clipboard.readText()')
     check('compartir enlace', link.startswith(URL) and 'r=' in link, link)
@@ -630,7 +678,7 @@ with sync_playwright() as p:
     check('manifest.json disponible', response.ok, response.status)
     parts = {f'panel-{size}-{lang[:2]}': (panels, size, lang) for size in SIZES for lang in ('es-AR', 'en-US')}
     parts.update({'recorrido': (journey,), 'posicion': (position,), 'fallas': (failures,), 'sin-webgl': (no_webgl,),
-                  'reintentos': (reopen,), 'posicion-vieja': (old_position,), 'seguir': (follow,), 'compartir': (sharing,)})
+                  'reintentos': (reopen,), 'posicion-vieja': (old_position,), 'seguir': (follow,), 'compartir': (sharing,), 'creditos': (credits,)})
     if response.ok:
         m = response.json()
         parts.update({'avisos': (notices, m), 'otro-dia': (other_day, m), 'detenido': (stalled, m), 'version-nueva': (republished, m),
