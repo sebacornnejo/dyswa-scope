@@ -2,7 +2,7 @@
 
 Explorador web del Atlántico Sudoccidental (71–42°W, 59–32,8°S) para mirar desde el barco cómo cambia el mar
 cada día: corrientes, temperatura, clorofila, remolinos e ingreso de agua de Malvinas a la plataforma. El nombre viene de
-*dynamic Southwestern Atlantic*. Está en <https://sebacornnejo.github.io/spasso-remoto/>.
+*dynamic Southwestern Atlantic*. Está en <https://sebacornnejo.github.io/dyswa-scope/>.
 
 No reemplaza la carta náutica ni los avisos a los navegantes.
 

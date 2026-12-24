@@ -3,12 +3,12 @@
 # el repositorio no acumula historia de datos. Solo sube lo que la web necesita.
 set -Eeuo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; RAIZ="$(dirname "$AQUI")"
-REPO="${REPO:-git@github.com:sebacornnejo/spasso-remoto.git}"
-WEB="${WEB:-https://sebacornnejo.github.io/spasso-remoto}"
+REPO="${REPO:-git@github.com:sebacornnejo/dyswa-scope.git}"
+WEB="${WEB:-https://sebacornnejo.github.io/dyswa-scope}"
 PUB="$RAIZ/publicacion"
 PY="${PY:-$HOME/miniconda3/envs/spasso/bin/python}"      # cron no tiene conda en el PATH
 export GIT_DIR="$RAIZ/.git-publicacion" GIT_WORK_TREE="$PUB"
-export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/spasso_remoto -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=30 -o UserKnownHostsFile=$AQUI/github_host -o StrictHostKeyChecking=yes -o CheckHostIP=no"
+export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/dyswa_scope -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=30 -o UserKnownHostsFile=$AQUI/github_host -o StrictHostKeyChecking=yes -o CheckHostIP=no"
 export GIT_AUTHOR_NAME="sebacornnejo" GIT_AUTHOR_EMAIL="121766445+sebacornnejo@users.noreply.github.com"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 

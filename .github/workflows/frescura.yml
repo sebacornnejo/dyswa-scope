@@ -18,7 +18,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import datetime as D, json, sys, urllib.request as u
-          web = 'https://sebacornnejo.github.io/spasso-remoto/data/'
+          web = 'https://sebacornnejo.github.io/dyswa-scope/data/'
           m = json.load(u.urlopen(web + 'manifest.json', timeout=60))
           edad = (D.datetime.now(D.timezone.utc) - D.datetime.fromisoformat(m['generated'].replace('Z', '+00:00'))).total_seconds() / 3600
           dia = m['days'][-1]
