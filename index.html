@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <title>dySWA Scope · El mar del Atlántico Sudoccidental, día por día</title>
+    <meta
+      name="description"
+      content="Corrientes, temperatura, clorofila, remolinos y rutas en el Atlántico Sudoccidental, para consultar a bordo. Ocean fields of the Southwestern Atlantic, day by day."
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="dySWA Scope" />
+    <meta property="og:description" content="El mar del Atlántico Sudoccidental, día por día, para consultar a bordo." />
+    <meta property="og:url" content="https://sebacornnejo.github.io/dyswa-scope/" />
+    <meta property="og:image" content="https://sebacornnejo.github.io/dyswa-scope/img/portada.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="./fonts/fira-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./fonts/fira-700.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="module" crossorigin src="./assets/index-DgKyl5BZ.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/mapa-FMWiKFck.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-fbSgWTGZ.css">
+  </head>
+  <body>
+    <h1 class="sr">dySWA Scope</h1>
+    <div id="map"></div>
+
+    <header id="bridge">
+      <p id="brand" aria-hidden="true"><span>&gt;_</span> dySWA<small>Scope</small></p>
+      <div id="position"></div>
+      <div id="below"></div>
+      <div id="tools"></div>
+    </header>
+
+    <ul id="floating" aria-live="polite"></ul>
+
+    <nav id="tabs"></nav>
+
+    <aside id="dock" class="panel" hidden aria-labelledby="dock-title">
+      <button type="button" class="grab"></button>
+      <div class="phead">
+        <h2 id="dock-title" tabindex="-1"></h2>
+        <button type="button" class="pclose">×</button>
+      </div>
+      <div class="pbody"></div>
+    </aside>
+
+    <aside id="card" class="panel" hidden aria-labelledby="card-title">
+      <button type="button" class="grab"></button>
+      <div class="phead">
+        <h2 id="card-title" tabindex="-1"></h2>
+        <button type="button" class="pclose">×</button>
+      </div>
+      <div class="pbody"></div>
+    </aside>
+
+    <div id="mapctl"></div>
+    <div id="held" role="group" hidden></div>
+    <p id="cursor" aria-hidden="true"></p>
+
+    <footer id="foot">
+      <section id="legend"></section>
+      <section id="timebar">
+        <div class="caption">
+          <p id="daycaption" aria-live="polite"></p>
+          <p id="used"></p>
+        </div>
+        <div class="strip">
+          <span id="playbox"></span>
+          <span id="prevbox"></span>
+          <div id="days" role="radiogroup"></div>
+          <span id="nextbox"></span>
+        </div>
+        <div id="playask" hidden></div>
+      </section>
+    </footer>
+
+    <noscript><p class="nojs">Esta web necesita JavaScript. This site needs JavaScript.</p></noscript>
+  </body>
+</html>
