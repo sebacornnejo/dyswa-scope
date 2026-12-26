@@ -1,6 +1,6 @@
 /**
  * Contrato entre el servidor de cálculo, los datos publicados y los módulos de la app.
- * Cualquier cambio acá obliga a revisar pipeline/codec.py y pipeline/publicar.py.
+ * Cualquier cambio aquí obliga a revisar pipeline/codec.py y pipeline/publicar.py.
  */
 import type { SourceId } from './config/sources';
 

@@ -108,7 +108,7 @@ export const layers: LayerDef[] = [
     name: { es: 'Clorofila', en: 'Chlorophyll' },
     hint: { es: 'Cuánto fitoplancton hay. Mapa completo, con huecos rellenados.', en: 'How much phytoplankton there is. Complete map, gaps filled in.' },
     about: {
-      es: 'Combina varios satélites y rellena las nubes con un método estadístico. Para ver solo lo medido, usá las capas satelitales.',
+      es: 'Combina varios satélites y rellena las nubes con un método estadístico. Para ver solo lo medido, usa las capas satelitales.',
       en: 'Merges several satellites and fills clouds statistically. To see only what was measured, use the satellite layers.',
     },
     source: ['globcolour'],
@@ -262,7 +262,7 @@ export const layers: LayerDef[] = [
     name: { es: 'Profundidad', en: 'Depth' },
     hint: { es: 'Relieve del fondo. No sirve para navegar.', en: 'Sea floor relief. Not for navigation.' },
     about: {
-      es: 'Grilla GEBCO 2026 reducida a unos 5 km. No muestra bajos, restingas ni peligros: para navegar usá la carta náutica oficial.',
+      es: 'Malla GEBCO 2026 reducida a unos 5 km. No muestra bajos, restingas ni peligros: para navegar usa la carta náutica oficial.',
       en: 'GEBCO 2026 grid reduced to about 5 km. It does not show shoals, reefs or hazards: use the official nautical chart to navigate.',
     },
     source: ['gebco'],

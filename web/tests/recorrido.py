@@ -349,11 +349,11 @@ def failures(browser):
     s = Session(browser, routes=[('**/cur.*.bin', lambda r: r.abort() if state['block'] else r.continue_())],
                 expected=('ERR_FAILED', 'ERR_INTERNET_DISCONNECTED', 'Failed to load resource'))
     s.open()
-    check('archivo que falla: aviso', s.has('#floating', 'No se pudo bajar', 30000), s.text('#floating'))
+    check('archivo que falla: aviso', s.has('#floating', 'No se pudo descargar', 30000), s.text('#floating'))
     s.shot('falla-archivo')
     state['block'] = False
     s.click('#floating [data-k^="do-failed"]')
-    check('reintentar recupera el archivo', s.has('#legend', 'Datos del') and 'No se pudo bajar' not in s.text('#floating'), s.text('#floating'))
+    check('reintentar recupera el archivo', s.has('#legend', 'Datos del') and 'No se pudo descargar' not in s.text('#floating'), s.text('#floating'))
     s.context.set_offline(True)
     check('sin conexión: aviso', s.has('#floating', 'Sin conexión'))
     check('sin conexión: se conserva lo visto', 'Datos del' in s.text('#legend'), s.text('#legend'))
@@ -425,13 +425,13 @@ def other_day(browser, manifest):
     s.wait(2500)
     before = colourful(s.page)
     s.click(f'[data-day="{old}"]')
-    check('mientras baja: marca sobre el mapa', s.has('#floating', 'bajando') and short_day(new) in s.text('#stale'), s.text('#floating'))
+    check('mientras baja: marca sobre el mapa', s.has('#floating', 'descargando') and short_day(new) in s.text('#stale'), s.text('#floating'))
     check('mientras baja: se sigue viendo lo anterior', colourful(s.page) > before / 2)
     s.shot('bajando')
     mode['hold'] = False
     for route in held:
         route.abort()
-    check('si falla: aviso', s.has('#floating', 'No se pudo bajar', 30000), s.text('#floating'))
+    check('si falla: aviso', s.has('#floating', 'No se pudo descargar', 30000), s.text('#floating'))
     s.wait(2500)
     after = colourful(s.page)
     check('si falla: no queda el dato de otro día en el mapa', before > 0.05 and after < before / 5, (before, after))
@@ -452,7 +452,7 @@ def stalled(browser, manifest):
         };""" % json.dumps(name)
     s = Session(browser, setup=setup)
     s.open()
-    check('cuerpo detenido: termina en aviso con reintento', s.has('#floating', 'No se pudo bajar', 90000), s.text('#floating'))
+    check('cuerpo detenido: termina en aviso con reintento', s.has('#floating', 'No se pudo descargar', 90000), s.text('#floating'))
     tries = s.page.evaluate('window.__stalls')
     check('cuerpo detenido: tres intentos', tries == 3, tries)
     s.close('cuerpo detenido')
@@ -478,7 +478,7 @@ def reopen(browser):
     block['on'] = True
     s = Session(browser, routes=[('**/cur.*.bin', blockable)], expected=expected)
     s.open()
-    s.has('#floating', 'No se pudo bajar', 30000)
+    s.has('#floating', 'No se pudo descargar', 30000)
     block['on'] = False
     s.context.set_offline(True)
     s.wait(800)
@@ -509,7 +509,7 @@ def republished(browser, manifest):
     s = Session(browser, routes=[route], expected=('404',))
     s.open()
     check('404: relee el índice y baja el nombre nuevo', s.has('#legend', 'Datos del') and len(reads) == 2, (len(reads), s.text('#legend')))
-    check('404: sin avisos de falla', 'No se pudo bajar' not in s.text('#floating'), s.text('#floating'))
+    check('404: sin avisos de falla', 'No se pudo descargar' not in s.text('#floating'), s.text('#floating'))
     s.page.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
     s.wait(1000)
     check('volver a la pestaña enseguida no relee', len(reads) == 2, len(reads))
@@ -522,10 +522,10 @@ def republished(browser, manifest):
     reads, route = serve(broken)
     s = Session(browser, routes=[route, (f'**/{broken}', lambda r: r.abort())], expected=('ERR_FAILED', 'Failed to load resource'))
     s.open()
-    check('archivo que no baja: aviso', s.has('#floating', 'No se pudo bajar', 30000), s.text('#floating'))
+    check('archivo que no baja: aviso', s.has('#floating', 'No se pudo descargar', 30000), s.text('#floating'))
     s.page.evaluate(LATER % 11)
     s.wait(2000)
-    check('la falla de un archivo que ya no figura se descarta', 'No se pudo bajar' not in s.text('#floating'), s.text('#floating'))
+    check('la falla de un archivo que ya no figura se descarta', 'No se pudo descargar' not in s.text('#floating'), s.text('#floating'))
     s.close('fallas viejas')
 
 

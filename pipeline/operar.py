@@ -153,7 +153,7 @@ def satelites(dias):
     try:
         for l in correr(py(PY, 'satelites.py', '--desde', (f-D.timedelta(days=atras)).isoformat(), '--hasta', f.isoformat()), 150)[-12:]: decir('satélites:', l)
     except Exception:
-        # si se cortó antes de avisar, el aviso sale de acá
+        # si se cortó antes de avisar, el aviso sale de aquí
         i = almacen.leer()
         for s, n in SATELITES.items():
             ult = max(i['capas'].get(s, {}), default=None)

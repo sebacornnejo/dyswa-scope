@@ -2,7 +2,7 @@
 
     satelites.py --desde AAAA-MM-DD --hasta AAAA-MM-DD [--sensores pace,viirs,olci] [--rehacer]
 
-Las credenciales de Earthdata las resuelve requests al redirigir; acá no se leen.
+Las credenciales de Earthdata las resuelve requests al redirigir; aquí no se leen.
 Las direcciones firmadas no se escriben nunca en el registro: de los errores solo se informa el tipo.
 trabajo/sat/<sensor>/AAAAMMDD.npz guarda suma y cuenta de log10(chl) y los gránulos ya incorporados."""
 import argparse, datetime as D, fcntl, itertools, logging, os, resource, shutil, sys, threading, time

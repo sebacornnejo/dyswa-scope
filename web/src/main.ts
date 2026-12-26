@@ -167,7 +167,7 @@ function panelBody(id: PanelId): Node[] {
     case 'route':
       return routePanel();
     case 'boat': {
-      // en el teléfono la ficha del barco va acá mismo, antes que los controles que ya se usaron
+      // en el teléfono la ficha del barco va aquí mismo, antes que los controles que ya se usaron
       if (!isMobile() || !state.fix) return boatPanel();
       const t = dict(state.lang);
       return [...cardBody([state.fix.lon, state.fix.lat], true), h('h3', {}, t.nav.boat), ...boatPanel()];

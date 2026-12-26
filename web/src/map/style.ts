@@ -30,7 +30,7 @@ const free = { 'icon-allow-overlap': true, 'icon-ignore-placement': true } as co
 
 const layers: LayerSpecification[] = [
   { id: 'sea', type: 'background', paint: { 'background-color': SEA } },
-  // Acá van las capas propias: campo y estelas.
+  // Aquí van las capas propias: campo y estelas.
   { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': LAND } },
   {
     id: 'coast', type: 'line', source: 'land', layout: rounded,
