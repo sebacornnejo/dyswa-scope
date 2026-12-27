@@ -12,6 +12,8 @@ export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/dyswa_scope -o IdentitiesOnly=yes -o B
 export GIT_AUTHOR_NAME="sebacornnejo" GIT_AUTHOR_EMAIL="121766445+sebacornnejo@users.noreply.github.com"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 
+# Los archivos temporales, en carpeta propia: /tmp es del sistema, lo usan todos y puede llenarse
+export TMPDIR="$RAIZ/trabajo/tmp"; mkdir -p "$TMPDIR"
 # De a una publicación por vez, venga de cron o a mano
 mkdir -p "$RAIZ/registro"; exec 8>"$RAIZ/registro/.publicar"
 flock -w 1500 8 || { echo "Hay otra publicación en marcha" >&2; exit 1; }
