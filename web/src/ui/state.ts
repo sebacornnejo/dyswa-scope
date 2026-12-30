@@ -16,11 +16,15 @@ interface Prefs {
   overlays?: Partial<Record<Overlay, boolean>>;
   speedMs?: number;
   welcomed?: boolean;
+  /** Falta en lo guardado cuando la cuadrícula venía apagada: ese "apagada" no lo eligió nadie. */
+  grid?: true;
 }
 
 function readPrefs(): Prefs {
   try {
-    return (JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Prefs) ?? {};
+    const saved = (JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Prefs) ?? {};
+    if (!saved.grid) delete saved.overlays?.graticule;
+    return saved;
   } catch {
     return {};
   }
@@ -48,7 +52,7 @@ function units(): Units {
 export const state = {
   lang: (prefs.lang === 'es' || prefs.lang === 'en' ? prefs.lang : browserLang()) as Lang,
   units: units(),
-  overlays: { particles: !calm, eddies: true, isobaths: true, places: true, graticule: false, ...prefs.overlays } as Record<Overlay, boolean>,
+  overlays: { particles: !calm, eddies: true, isobaths: true, places: true, graticule: true, ...prefs.overlays } as Record<Overlay, boolean>,
   welcomed: prefs.welcomed === true,
 
   manifest: null as Manifest | null,
@@ -102,6 +106,7 @@ export function save(): void {
     overlays: state.overlays,
     speedMs: state.speedMs,
     welcomed: state.welcomed,
+    grid: true,
   };
   try {
     localStorage.setItem(PREFS, JSON.stringify(data));

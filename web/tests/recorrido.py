@@ -664,6 +664,32 @@ def sharing(browser):
     s.close('día fuera de la ventana')
 
 
+def grid(browser):
+    """La cuadrícula de lon/lat viene encendida, también para quien ya había entrado, y recuerda si se la apaga."""
+    labels = "[...document.querySelectorAll('.map-edges span')].map(e => e.textContent)"
+    old = """if (!sessionStorage.once) { sessionStorage.once = 1; localStorage.setItem('dyswa-prefs', JSON.stringify(
+        {lang: 'es', welcomed: true, overlays: {particles: true, eddies: false, isobaths: true, places: true, graticule: false}})) }"""
+    for size, setup, who in (('escritorio', None, 'visita nueva'), ('movil', None, 'visita nueva'), ('escritorio', old, 'visita anterior')):
+        s = Session(browser, size, setup=setup)
+        s.open()
+        seen = s.page.evaluate(labels)
+        check(f'cuadrícula, {size}, {who}: rótulos de latitud y longitud', sum(x.endswith('S') for x in seen) > 1 and sum(x.endswith('O') for x in seen) > 1, seen)
+        s.shot(f'cuadricula-{who.replace(" ", "-")}')
+        s.welcome()
+        s.panel('layers')
+        check(f'cuadrícula, {size}, {who}: marcada en Capas', s.page.is_checked('[data-k=ov-graticule]'))
+        if setup:
+            check('cuadrícula: lo demás que estaba guardado se conserva', not s.page.is_checked('[data-k=ov-eddies]') and s.page.is_checked('[data-k=ov-isobaths]'))
+        s.page.uncheck('[data-k=ov-graticule]')
+        s.wait()
+        check(f'cuadrícula, {size}, {who}: se apaga', not s.page.evaluate(labels), s.page.evaluate(labels))
+        s.page.reload()
+        s.page.wait_for_selector('#days [data-day]', timeout=45000)
+        s.wait(1500)
+        check(f'cuadrícula, {size}, {who}: sigue apagada al volver', not s.page.evaluate(labels), s.page.evaluate(labels))
+        s.close(f'cuadrícula, {size}, {who}')
+
+
 def run(name, fn, *extra):
     try:
         fn(*extra)
@@ -678,7 +704,7 @@ with sync_playwright() as p:
     check('manifest.json disponible', response.ok, response.status)
     parts = {f'panel-{size}-{lang[:2]}': (panels, size, lang) for size in SIZES for lang in ('es-AR', 'en-US')}
     parts.update({'recorrido': (journey,), 'posicion': (position,), 'fallas': (failures,), 'sin-webgl': (no_webgl,),
-                  'reintentos': (reopen,), 'posicion-vieja': (old_position,), 'seguir': (follow,), 'compartir': (sharing,), 'creditos': (credits,)})
+                  'reintentos': (reopen,), 'posicion-vieja': (old_position,), 'seguir': (follow,), 'compartir': (sharing,), 'creditos': (credits,), 'cuadricula': (grid,)})
     if response.ok:
         m = response.json()
         parts.update({'avisos': (notices, m), 'otro-dia': (other_day, m), 'detenido': (stalled, m), 'version-nueva': (republished, m),

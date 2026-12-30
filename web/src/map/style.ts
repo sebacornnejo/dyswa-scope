@@ -37,6 +37,11 @@ const layers: LayerSpecification[] = [
     paint: { 'line-color': '#e6e9f5', 'line-opacity': 0.85, 'line-width': zoomed(3, 0.5, 6, 0.9, 10, 1.4) },
   },
   {
+    // Sobre los campos claros la línea blanca se perdería; sobre los oscuros este borde no se nota.
+    id: 'graticule-casing', type: 'line', source: 'graticule',
+    paint: { 'line-color': '#000000', 'line-opacity': 0.2, 'line-width': 2.4 },
+  },
+  {
     id: 'graticule', type: 'line', source: 'graticule',
     paint: { 'line-color': '#ffffff', 'line-opacity': 0.16, 'line-width': 1 },
   },
@@ -175,7 +180,7 @@ const layers: LayerSpecification[] = [
 
 export const OVERLAYS: Record<'isobaths' | 'graticule' | 'places', string[]> = {
   isobaths: ['isobath-casing', 'isobath-1000', 'isobath-200', 'isobath-label'],
-  graticule: ['graticule'],
+  graticule: ['graticule-casing', 'graticule'],
   places: ['places'],
 };
 
