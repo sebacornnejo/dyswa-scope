@@ -1,0 +1,192 @@
+[
+{
+"name": "Buenos Aires",
+"lon": -58.38,
+"lat": -34.6,
+"rank": 1,
+"kind": "city",
+"side": "left"
+},
+{
+"name": "Montevideo",
+"lon": -56.19,
+"lat": -34.9,
+"rank": 1,
+"kind": "port",
+"side": "right"
+},
+{
+"name": "Mar del Plata",
+"lon": -57.53,
+"lat": -38.04,
+"rank": 1,
+"kind": "port",
+"side": "left"
+},
+{
+"name": "Bahía Blanca",
+"lon": -62.1,
+"lat": -38.79,
+"rank": 2,
+"kind": "port",
+"side": "left"
+},
+{
+"name": "Puerto Madryn",
+"lon": -65.03,
+"lat": -42.77,
+"rank": 1,
+"kind": "port",
+"side": "left"
+},
+{
+"name": "Rawson",
+"lon": -65.05,
+"lat": -43.33,
+"rank": 3,
+"kind": "port",
+"side": "left"
+},
+{
+"name": "Comodoro Rivadavia",
+"lon": -67.47,
+"lat": -45.86,
+"rank": 1,
+"kind": "port",
+"side": "left"
+},
+{
+"name": "Puerto Deseado",
+"lon": -65.9,
+"lat": -47.75,
+"rank": 2,
+"kind": "port",
+"side": "left"
+},
+{
+"name": "Puerto San Julián",
+"lon": -67.71,
+"lat": -49.31,
+"rank": 3,
+"kind": "port",
+"side": "left"
+},
+{
+"name": "Río Gallegos",
+"lon": -69.2,
+"lat": -51.62,
+"rank": 2,
+"kind": "port",
+"side": "left"
+},
+{
+"name": "Ushuaia",
+"lon": -68.3,
+"lat": -54.81,
+"rank": 1,
+"kind": "port",
+"side": "left"
+},
+{
+"name": "Río Grande",
+"lon": -67.7,
+"lat": -53.79,
+"rank": 3,
+"kind": "city",
+"side": "left"
+},
+{
+"name": "Puerto Argentino",
+"lon": -57.85,
+"lat": -51.69,
+"rank": 2,
+"kind": "port",
+"side": "right"
+},
+{
+"name": "Quequén",
+"lon": -58.7,
+"lat": -38.57,
+"rank": 3,
+"kind": "port",
+"side": "left"
+},
+{
+"name": "San Antonio Oeste",
+"lon": -64.95,
+"lat": -40.73,
+"rank": 3,
+"kind": "port",
+"side": "left"
+},
+{
+"name": "Punta del Este",
+"lon": -54.95,
+"lat": -34.96,
+"rank": 2,
+"kind": "port",
+"side": "right"
+},
+{
+"name": "La Paloma",
+"lon": -54.15,
+"lat": -34.66,
+"rank": 3,
+"kind": "port",
+"side": "right"
+},
+{
+"name": "Islas Malvinas",
+"lon": -59.3,
+"lat": -51.75,
+"rank": 1,
+"kind": "island",
+"en": "Malvinas Islands"
+},
+{
+"name": "Isla de los Estados",
+"lon": -64.2,
+"lat": -54.8,
+"rank": 2,
+"kind": "island"
+},
+{
+"name": "Banco Burdwood",
+"lon": -59.5,
+"lat": -54.3,
+"rank": 2,
+"kind": "sea",
+"en": "Burdwood Bank"
+},
+{
+"name": "Golfo San Jorge",
+"lon": -66.3,
+"lat": -46.2,
+"rank": 2,
+"kind": "sea",
+"en": "San Jorge Gulf"
+},
+{
+"name": "Golfo San Matías",
+"lon": -64.2,
+"lat": -41.6,
+"rank": 2,
+"kind": "sea",
+"en": "San Matías Gulf"
+},
+{
+"name": "Río de la Plata",
+"lon": -56.9,
+"lat": -35.2,
+"rank": 2,
+"kind": "sea"
+},
+{
+"name": "Océano Atlántico Sur",
+"lon": -49.5,
+"lat": -46.5,
+"rank": 1,
+"kind": "sea",
+"en": "South Atlantic Ocean"
+}
+]
